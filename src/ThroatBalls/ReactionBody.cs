@@ -28,7 +28,23 @@ namespace ThroatBalls
             r.TreeWasRunning = brain.instance.updateTree;
             SkillDiscombobulate.BrainToggle(r.Creature, conscious: false, toggleHitReaction: KnockOutRules.ToggleHitReaction);
             ResyncBusy(r.Creature);
+            KeepVoice(brain);
             r.BrainOff = true;
+        }
+
+        /// <summary>
+        /// BrainToggle stops the voice module with the brain (BrainModuleSpeak.OnBrainStop: no kill and damage events), so a
+        /// man killed while he reacts died without a sound. It listens again here; the game's own guard keeps it from
+        /// subscribing twice when the brain wakes. It stays mute while the brain counts as unconscious, which
+        /// <see cref="ReactionController.OnDying"/> lifts for the death voice.
+        /// </summary>
+        private static void KeepVoice(Brain brain)
+        {
+            var speak = brain.instance.GetModule<BrainModuleSpeak>(autoAddModuleIfMissing: false);
+            if (speak != null)
+            {
+                speak.ManageEventHandlers(active: true);
+            }
         }
 
         /// <summary>The cut stagger set IsBusy by hand for a hit animation that never runs: back to the game's own count (<see cref="KnockOutRules"/>).</summary>
@@ -172,6 +188,7 @@ namespace ThroatBalls
         {
             r.Creature.SetAnimatorHeightRatio(height);
             r.HeightSet = height < 1f;
+            r.Height = height;
         }
 
         public static void SetInjured(Reaction r, bool injured)

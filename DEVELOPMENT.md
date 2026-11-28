@@ -39,6 +39,13 @@ The headless runs and one headset session (2026-11-23) are the in-game evidence 
 - Not verified in the game yet: run the harness on Linux, or check in the headset.
 - Open risk, not seen in this run: `WakeNow` puts back `updateTree` as it was at the hit. DMCS (kneel, back off) and HJ_Threat (panic) pause the tree for a while. If their release falls inside a reaction, the tree stays paused.
 
+## Headset run 2026-11-28 evening: three changes (0.7.0)
+
+- **Next Hit Ends Reaction** (Nadi: "mich nervt dass die npcs nach dem throat oder balls incapacitated sind; der nächste hit setzt sie zurück"). `ReactionRules.OnOtherHit`: any other hit of the player with damage ends a throat or groin reaction at once (no stun end clip, brain on), a man on the ground gets up over Get Up Time. Not counted: further contacts of the blow that started or lengthened the reaction (`SameBlowWindow`), and counted low blows, which keep their meaning (same spot: longer; other spot: down). Option Always (default), Not On The Ground, Never. Grabs do not end it.
+- **Body jumped up between two reactions.** Seen 19:56:32 to 19:56:34: groin (bent over at height 0.6), then throat: Down started its bend from height 1, so he stood up for a moment and bent again. `PoseRules.BodyHeight` now starts from the height he has (`Reaction.StartHeight`).
+- **No death sound when killed while he reacts.** Read in ThunderRoad 1.3.2: `BrainToggle(false)` calls `BrainModuleSpeak.OnBrainStop`, which unsubscribes its kill and damage events, and `Play` refuses while `brain.isUnconscious`. Now the voice module listens again after the knock-out (`ManageEventHandlers(true)`, guarded against double subscription by the game), and `EventManager.onCreatureKill` OnStart, which fires before the creature's own kill event, lifts the unconscious flag (`ReactionController.OnDying`). The game then picks its own death voice.
+- Harness: `6-next-hit.txt`; scenarios 1 to 4 pin Next Hit Ends Reaction to Never. Not run yet (Linux).
+
 ## Bug: one blow counted up to three times (fixed in 0.6.2)
 
 - Seen: Windows run 2026-11-28. One kick reached the groin three times within 22 ms (11:58:45.543, .564, .565). One punch reached the throat twice within 41 ms (12:00:14.177, .218, logged as "Throat longer").

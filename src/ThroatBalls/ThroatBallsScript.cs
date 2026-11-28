@@ -144,6 +144,10 @@ namespace ThroatBalls
             if (!result.IsHit)
             {
                 ModLog.Verbose("SKIP | " + GameAdapters.Label(creature) + " | " + result.Rejection + Details(input, result) + Armor(creature, result));
+                if (result.Rejection != LowBlowRejection.TargetDead && hit.damageStruct.damage > 0f)
+                {
+                    reactions.OnOtherHit(creature, Time.time);
+                }
                 return;
             }
             ModLog.Verbose("LOW BLOW | " + GameAdapters.Label(creature) + " | " + result.HitZone + Details(input, result) + Armor(creature, result));
@@ -175,7 +179,12 @@ namespace ThroatBalls
 
         private void OnCreatureKill(Creature creature, Player player, CollisionInstance hit, EventTime eventTime)
         {
-            if (eventTime == EventTime.OnEnd)
+            // OnStart comes before the creature's own kill event, where the game's voice module plays the death voice.
+            if (eventTime == EventTime.OnStart)
+            {
+                reactions.OnDying(creature);
+            }
+            else
             {
                 reactions.OnKilled(creature);
             }

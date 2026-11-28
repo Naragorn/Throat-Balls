@@ -70,6 +70,39 @@ namespace ThroatBalls
             }
         }
 
+        /// <summary>Another hit of the player on him, not a counted low blow: ends the reaction or gets him up (Next Hit Ends Reaction).</summary>
+        public void OnOtherHit(Creature creature, float now)
+        {
+            if (!reactions.TryGetValue(creature.GetInstanceID(), out var r) || !r.State.IsActive)
+            {
+                return;
+            }
+            var kind = r.State.Kind;
+            var step = ReactionRules.OnOtherHit(r.State, now, ModOptions.NextHitEnds, ModOptions.GetUpTime);
+            r.State = step.Next;
+            if (step.Action == ReactionAction.Interrupted)
+            {
+                End(r, kind, "hit again", atOnce: true);
+            }
+            else if (step.Action == ReactionAction.GettingUp)
+            {
+                ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | Down: hit again, he gets up, +" + F(r.State.Until - now) + " s");
+            }
+        }
+
+        /// <summary>
+        /// He is being killed (EventManager.onCreatureKill OnStart, before the creature's own kill event): the brain no
+        /// longer counts as unconscious, so the game's voice module plays its death voice (it refuses while unconscious).
+        /// </summary>
+        public void OnDying(Creature creature)
+        {
+            if (creature != null && creature.brain != null && reactions.TryGetValue(creature.GetInstanceID(), out var r) && r.BrainOff && creature.brain.isUnconscious)
+            {
+                creature.brain.isUnconscious = false;
+                ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | dying while he reacts: voice freed for the death sound");
+            }
+        }
+
         public void Update(float now)
         {
             if (reactions.Count == 0)
@@ -127,7 +160,7 @@ namespace ThroatBalls
             // The throat keeps the standing height; after a groin reaction (combo off) it straightens up at once.
             if (kind != ReactionKind.Throat || r.HeightSet)
             {
-                ReactionBody.SetHeight(r, PoseRules.BodyHeight(kind, elapsed, r.State.Until - now, poseSettings));
+                ReactionBody.SetHeight(r, PoseRules.BodyHeight(kind, elapsed, r.State.Until - now, poseSettings, r.StartHeight));
             }
             var curled = kind == ReactionKind.Down && poseSettings.FallStyle == FallStyle.CurlUp && elapsed > PoseRules.BendTime;
             ReactionBody.SetInjured(r, curled);
@@ -170,6 +203,8 @@ namespace ThroatBalls
             var kind = r.State.Kind;
             var creature = r.Creature;
             r.Generation++;
+            // The new reaction's height starts where the body is now: no jump up between two reactions.
+            r.StartHeight = r.HeightSet ? r.Height : 1f;
             r.LastSoundLength = PoseRules.UnknownChokeLength;
             if (ModOptions.Sounds)
             {
@@ -210,14 +245,27 @@ namespace ThroatBalls
         }
 
         /// <summary>Normal end: everything back, the brain after the stun clip's end (as the game's stun ends).</summary>
-        private void End(Reaction r, ReactionKind kind, string why)
+        private void End(Reaction r, ReactionKind kind, string why, bool atOnce = false)
         {
             var creature = r.Creature;
             ReactionBody.ClearHands(r);
             ReactionBody.SetHeight(r, 1f);
             ReactionBody.SetInjured(r, false);
             ReactionBody.ReleaseHold(r, this);
-            if (r.PlayedClip)
+            if (atOnce)
+            {
+                // The choke stops with the reaction; at a normal end the last sound rings out.
+                SoundBank.Release(r);
+            }
+            if (r.PlayedClip && atOnce)
+            {
+                // Hit again: no stun end clip, he is back in the fight now.
+                creature.StopAnimation(interrupt: true);
+                r.PlayedClip = false;
+                r.Generation++;
+                ReactionBody.WakeNow(r);
+            }
+            else if (r.PlayedClip)
             {
                 creature.StopAnimation();
                 r.PlayedClip = false;

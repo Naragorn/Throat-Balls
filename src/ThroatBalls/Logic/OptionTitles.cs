@@ -20,6 +20,19 @@ namespace ThroatBalls.Logic
             }
         }
 
+        public static string Of(NextHitEnds value)
+        {
+            switch (value)
+            {
+                case NextHitEnds.NotOnTheGround:
+                    return "Not On The Ground";
+                case NextHitEnds.Never:
+                    return "Never";
+                default:
+                    return "Always";
+            }
+        }
+
         /// <summary>The clips numbered as Nadi picked them (their places in the game's group, by name).</summary>
         public static string Of(ThroatSound value)
         {

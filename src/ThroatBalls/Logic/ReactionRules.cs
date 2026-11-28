@@ -25,6 +25,14 @@ namespace ThroatBalls.Logic
         GroinThenThroat = 2,
     }
 
+    /// <summary>Whether the player's next hit ends a reaction (Nadi, 2026-11-28: he should not stay helpless). The default is the first value: the Mod Menu saves the index.</summary>
+    public enum NextHitEnds
+    {
+        Always = 0,
+        NotOnTheGround = 1,
+        Never = 2,
+    }
+
     public enum ReactionAction
     {
         None,
@@ -49,6 +57,12 @@ namespace ThroatBalls.Logic
 
         /// <summary>Another contact of the blow just counted on the same spot (<see cref="ReactionRules.SameBlowWindow"/>): changes nothing, rolls nothing.</summary>
         SameBlow,
+
+        /// <summary>Another hit of the player ended a throat or groin reaction (Next Hit Ends Reaction).</summary>
+        Interrupted,
+
+        /// <summary>Another hit on a man on the ground: he gets up now (the reaction ends after the get-up time).</summary>
+        GettingUp,
 
         /// <summary>The reaction is over (time up, or the mod turned off).</summary>
         End,
@@ -215,6 +229,36 @@ namespace ThroatBalls.Logic
         }
 
         /// <summary>Every frame: ends a reaction whose time is up, or at once when the mod is off.</summary>
+        /// <summary>
+        /// Any other hit of the player on him while he reacts (not a counted low blow): a throat or groin reaction ends at
+        /// once, a man on the ground gets up now. Further contacts of the blow that started or lengthened the reaction do
+        /// not count (<see cref="SameBlowWindow"/>). The spot stays remembered, so the other spot still takes him down.
+        /// </summary>
+        public static ReactionStep OnOtherHit(ReactionState state, float now, NextHitEnds mode, float getUpTime)
+        {
+            if (mode == NextHitEnds.Never || !state.IsActive || now >= state.Until)
+            {
+                return new ReactionStep(state, ReactionAction.None);
+            }
+            if (now - Math.Max(state.StartedAt, state.LastZoneAt) < SameBlowWindow)
+            {
+                return new ReactionStep(state, ReactionAction.SameBlow);
+            }
+            var next = state;
+            if (state.Kind == ReactionKind.Down)
+            {
+                var until = now + getUpTime;
+                if (mode != NextHitEnds.Always || until >= state.Until)
+                {
+                    return new ReactionStep(state, ReactionAction.None);
+                }
+                next.Until = until;
+                return new ReactionStep(next, ReactionAction.GettingUp);
+            }
+            next.Kind = ReactionKind.None;
+            return new ReactionStep(next, ReactionAction.Interrupted);
+        }
+
         public static ReactionStep OnTick(ReactionState state, float now, bool enabled)
         {
             if (!state.IsActive || (enabled && now < state.Until))

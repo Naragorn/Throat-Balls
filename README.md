@@ -10,7 +10,7 @@ A Blade & Sorcery mod. Punch or kick a man in the throat or between the legs and
 - Every one of these has its own chance in the Mods menu.
 - Only men react, and only where no metal armor covers the spot. Leather and cloth don't protect.
 - By default fists, kicks and blunt weapons count (maces, pommels). Blades don't.
-- While he reacts, he doesn't fight back.
+- While he reacts, he doesn't fight back. Your next hit anywhere else ends that: he is back in the fight, and a man on the ground gets up.
 
 ## Install
 
@@ -33,6 +33,7 @@ Open the book, go to **Mods**, pick **Throat Balls**. Changes apply at once.
 | Drop Weapons | When They Go Down | When They Go Down, Always, Never | When he lets his weapons fall |
 | Sounds | on | | He gags, groans and gasps |
 | Own Sounds | on | | Plays the sound files in the Sounds folder: the choke that comes with the mod and your own (see below). Off: the game's sounds |
+| Next Hit Ends Reaction | Always | Always, Not On The Ground, Never | Your next hit on him ends the reaction and he fights on. Not On The Ground: a man on the ground stays down. Never: he stays helpless until the time is up |
 
 **Throat**
 

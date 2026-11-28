@@ -29,6 +29,11 @@ namespace ThroatBalls
         public bool PlayedClip;
 
         public bool HeightSet;
+
+        /// <summary>The animator height last set (1 = standing), and the one this reaction started from (<see cref="PoseRules.BodyHeight"/>).</summary>
+        public float Height = 1f;
+
+        public float StartHeight = 1f;
         public bool InjuredSet;
 
         /// <summary>Ragdoll fall: knocked down and held there (no-stand-up hold).</summary>

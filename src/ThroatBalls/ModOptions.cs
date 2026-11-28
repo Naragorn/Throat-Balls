@@ -63,6 +63,11 @@ namespace ThroatBalls
         [ModOptionOrder(5)]
         public static DropWeapons DropWeapons = DropWeapons.WhenTheyGoDown;
 
+        [ModOption("Next Hit Ends Reaction", "Your next hit on him ends the reaction and he fights on. Not On The Ground: a man on the ground stays down. Never: he stays helpless until the time is up.", nameof(NextHitEndsValues))]
+        [ModOptionCategory(MainCategory, 0)]
+        [ModOptionOrder(8)]
+        public static NextHitEnds NextHitEnds = NextHitEnds.Always;
+
         [ModOption("Sounds", "He gags, groans and gasps.")]
         [ModOptionCategory(MainCategory, 0)]
         [ModOptionOrder(6)]
@@ -296,6 +301,13 @@ namespace ThroatBalls
             s.DropWeapons = DropWeapons;
             return s;
         }
+
+        public static ModOptionParameter[] NextHitEndsValues() => new ModOptionParameter[]
+        {
+            new ModOptionInt(OptionTitles.Of(NextHitEnds.Always), (int)NextHitEnds.Always),
+            new ModOptionInt(OptionTitles.Of(NextHitEnds.NotOnTheGround), (int)NextHitEnds.NotOnTheGround),
+            new ModOptionInt(OptionTitles.Of(NextHitEnds.Never), (int)NextHitEnds.Never),
+        };
 
         public static ModOptionParameter[] AllowedHitsValues() => new ModOptionParameter[]
         {

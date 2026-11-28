@@ -1,0 +1,97 @@
+# Next Hit Ends Reaction (Nadi, 2026-11-28): any other hit on a man who reacts ends the reaction at once and he
+# fights on; a man on the ground gets up. Not On The Ground leaves a downed man down, Never changes nothing.
+# Also: going down from bent over (groin, then throat) must start bent over, and a man killed while he reacts
+# gets his voice back for the game's death sound.
+wait-level
+set-option ThroatBalls "Throat Balls Enabled" true
+set-option ThroatBalls "Debug Logging" true
+set-option ThroatBalls "Own Sounds" false
+set-option ThroatBalls "Choke Repeats" 0
+# Chances pinned: a run must not depend on a roll.
+set-option ThroatBalls "Throat Reaction Chance" 1
+set-option ThroatBalls "Groin Reaction Chance" 1
+set-option ThroatBalls "Groin Knockdown Chance" 0
+set-option ThroatBalls "Both Hits Knockdown Chance" 1
+set-option ThroatBalls "Allowed Hits" "Fists, Kicks, Blunt Weapons"
+set-option ThroatBalls "Metal Armor Protects" false
+set-option ThroatBalls "Men Only" true
+set-option ThroatBalls "Throat Duration" 6
+set-option ThroatBalls "Groin Duration" 6
+set-option ThroatBalls "Down Duration" 8
+set-option ThroatBalls "Both Hits Take Him Down" true
+set-option ThroatBalls "Fall Style" CurlUp
+set-option ThroatBalls "Next Hit Ends Reaction" "Always"
+expect-option ThroatBalls "Next Hit Ends Reaction" "Always"
+frame-rate 90
+
+# Throat, then a punch on the chest one second later: the reaction ends there, 5 s early.
+spawn-npc HumanMale distance=1.5 facing=0 brain=HumanDummy
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+wait 1
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=5
+expect-log | OutsideZones
+expect-log | Throat end (hit again)
+expect-no-log | Throat end (time up)
+# A HumanDummy must stay without its behaviour tree after the early wake, too.
+wait 0.5
+expect-npc tree False within=0.1
+
+# Groin, then the chest: the same.
+spawn-npc HumanMale distance=1.5 angle=40 facing=0 brain=HumanDummy
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin start
+wait 1
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=5
+expect-log | Groin end (hit again)
+
+# Groin, then throat: down from bent over. Then a punch on the chest: he gets up now, well before the 8 s.
+spawn-npc HumanMale distance=1.5 angle=-40 facing=0 brain=HumanDummy
+record-start next-hit-down fps=30 width=960 height=540 views=npc distance=2 rise=1.0 angle=60
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin start
+wait 1
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Down start (both hits
+wait 3
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=5
+expect-log | Down: hit again, he gets up
+await-log 3 | Down end (time up)
+wait 1
+record-stop
+
+# Not On The Ground: the punch leaves a downed man down.
+set-option ThroatBalls "Next Hit Ends Reaction" "Not On The Ground"
+spawn-npc HumanMale distance=1.5 angle=70 facing=0 brain=HumanDummy
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+wait 1
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Down start (both hits
+wait 2
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=5
+expect-log | OutsideZones
+expect-no-log | he gets up
+await-log 8 | Down end (time up)
+
+# Never: nothing ends early.
+set-option ThroatBalls "Next Hit Ends Reaction" "Never"
+set-option ThroatBalls "Throat Duration" 3
+spawn-npc HumanMale distance=1.5 angle=-70 facing=0 brain=HumanDummy
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+wait 1
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=5
+expect-no-log | hit again
+await-log 4 | Throat end (time up)
+
+set-option ThroatBalls "Next Hit Ends Reaction" "Always"
+set-option ThroatBalls "Throat Duration" 3
+set-option ThroatBalls "Groin Duration" 4
+set-option ThroatBalls "Choke Repeats" 2
+set-option ThroatBalls "Own Sounds" true

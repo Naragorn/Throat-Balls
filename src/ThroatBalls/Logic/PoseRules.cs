@@ -48,15 +48,18 @@ namespace ThroatBalls.Logic
         /// <summary>
         /// The animator height at <paramref name="elapsed"/> seconds into a reaction with
         /// <paramref name="remaining"/> seconds left: down by the bend and the fall, up over the get-up time at the end.
+        /// <paramref name="startHeight"/> is the height he had when this reaction started.
         /// </summary>
-        public static float BodyHeight(ReactionKind kind, float elapsed, float remaining, PoseSettings settings)
+        public static float BodyHeight(ReactionKind kind, float elapsed, float remaining, PoseSettings settings, float startHeight = 1f)
         {
             if (kind != ReactionKind.Groin && kind != ReactionKind.Down)
             {
                 return 1f;
             }
             var crouch = settings.GroinCrouchHeight;
-            var down = Lerp(1f, crouch, elapsed / BendTime);
+            // From where he is: a man already bent over (groin, then throat) must not straighten up first.
+            var bend = Math.Min(startHeight, crouch);
+            var down = Lerp(startHeight, bend, elapsed / BendTime);
             var low = crouch;
             if (kind == ReactionKind.Down)
             {
@@ -68,7 +71,7 @@ namespace ThroatBalls.Logic
                 low = settings.LyingHeight;
                 if (elapsed > BendTime)
                 {
-                    down = Lerp(crouch, low, settings.FallTime > 0f ? (elapsed - BendTime) / settings.FallTime : 1f);
+                    down = Lerp(bend, Math.Min(bend, low), settings.FallTime > 0f ? (elapsed - BendTime) / settings.FallTime : 1f);
                 }
             }
             var up = settings.GetUpTime > 0f ? Lerp(1f, low, remaining / settings.GetUpTime) : (remaining > 0f ? low : 1f);
