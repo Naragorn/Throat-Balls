@@ -161,3 +161,59 @@ tools/deploy.sh                                              # both installs (Li
 ```
 
 Log: `Player.log` - all lines start with `[ThroatBalls]`.
+
+## State-change audit (2026-11-28)
+
+Audit against the rule set "State changes without glitches or side effects": every visible switch the mod makes happens exactly as specified, never a frame in the wrong state; an explicit state machine instead of scattered flags; prepare, then show; clean starts and ends; robust against repeats and interruptions; every side effect (brain, animator, IK, ragdoll, audio, events) set and fully given back; checked by a per-frame log or a frame-wise test. The rule file `D:\Modding\claude-md-state-changes.md` was not found on disk, so the audit used the rule summary given with the task. Code read only: nothing built, run or changed.
+
+Labels: **read** = seen in the code; **derived** = follows from code that was read; **guessed** = not backed by code or a run.
+
+1. **One failing NPC stops every reaction from ending.**
+   Transition: any reaction's per-frame tick throws. Rule: interrupts must not leave state stuck; side effects always given back.
+   What happens: `Update` walks all reactions in one `foreach` with no per-entry guard; `ScriptUpdate` only logs the exception. An exception in one `Tick` (e.g. `creature.brain` or `creature.locomotion` null at `Hold`) aborts the loop every frame, so the NPCs after it in the dictionary never reach `End`: brain off, hands on the IK anchors, bent over, for good. The `done` removal after the loop is skipped too.
+   Evidence: `src/ThroatBalls/ReactionController.cs:83-94`, `:141-144` (read); `src/ThroatBalls/ThroatBallsScript.cs:72-79` (read); that a null brain/locomotion occurs on a living NPC (guessed).
+   Fix: try/catch per reaction inside the loop; on failure `Undo(r, "error", wake: true)` and remove only that one.
+
+2. **Mod unloaded during a throat reaction: the stun clip keeps running.**
+   Transition: `ScriptDisable`/`ScriptUnload` -> `ReleaseAll` -> `Undo(wake: true)`. Rule: everything set is given back.
+   What happens: `Undo` sets `PlayedClip = false` without `creature.StopAnimation()`, unlike `End`. The brain is woken, but the `HumanStun` clip the mod started is left to the game.
+   Evidence: `src/ThroatBalls/ReactionController.cs:247-273` vs `:220-223` (read); whether the woken brain or the clip's own end stops it (guessed, not seen).
+   Fix: in `Undo`, call `creature.StopAnimation()` when `PlayedClip` and the creature is alive.
+
+3. **Hands jump to the throat or groin and back in one frame.**
+   Transition: reaction start (`SetHands`) and end (`ClearHands`). Rule: clean animation start and end, no pop.
+   What happens: the IK anchor is set with position weight 1 at once and cleared with `SetHandAnchor(side, null)` at once; nothing blends the weight. The height and the fall are eased by `PoseRules` (0.3 s bend, Fall Time, Get Up Time), the hands are not.
+   Evidence: `src/ThroatBalls/ReactionBody.cs:143-145`, `:157-168` (read); DEVELOPMENT.md "API check": `IKControllerFIK` sets weight 1/1 (read); that it shows as a visible jump (derived; whether FinalIK smooths it internally is guessed).
+   Fix: ramp the hand weight in `Hold` over a short reflex time (as `PoseRules.BendTime`), and down before clearing the anchor.
+
+4. **Throat turns into Down: the stun clip is cut in one frame.**
+   Transition: Throat -> Down (both hits) or Throat -> Groin. Rule: clean animation end.
+   What happens: `SetStunClip(r, false)` calls `StopAnimation(interrupt: true)`, which skips the clip's end; the body then starts the bend from wherever the clip left it.
+   Evidence: `src/ThroatBalls/ReactionBody.cs:79-83`, called from `ReactionController.cs:186` (read); the look (guessed).
+   Fix: check in the headset; if it pops, stop with the end clip (`interrupt: false`) and start the bend after it.
+
+5. **The voice keeps sounding after the reaction ended or the mod was turned off.**
+   Transition: reaction end (time up, or mod off). Rule: side effects (audio) reset with the state.
+   What happens: `End` does not stop the reaction's audio sources; they are only destroyed when the reaction is forgotten (`Forgettable`: Time Between Hits after the last hit). A choke started just before the end plays on while the NPC fights again; with the mod turned off it plays to its end.
+   Evidence: `src/ThroatBalls/ReactionController.cs:90-94`, `:107-116`, `:213-240`; `src/ThroatBalls/SoundBank.cs:157-169`; `src/ThroatBalls/Logic/ReactionRules.cs:267-270` (read).
+   Fix: stop `r.Voice` in `End` (the spec lets the throat reaction last until the last choke ends, so a normal end only cuts a groin groan; mod-off cuts everything).
+
+6. **Show Zones turned off: hit markers stay up to 5 s.**
+   Transition: Show Zones on -> off. Rule: an overlay disappears exactly when switched off.
+   What happens: `Update` clears the zone spheres at once but leaves the hit markers to their 5 s expiry.
+   Evidence: `src/ThroatBalls/ZoneMarkers.cs:16`, `:40-51` (read).
+   Fix: clear the hit markers in the same branch as the zones.
+
+7. **Body changes are tracked in five flags beside the state.**
+   Rule: explicit state machine instead of scattered flags.
+   What happens: `ReactionState` is a real state (pure, unit-tested), but what was changed on the body sits in `BrainOff`, `PlayedClip`, `HeightSet`, `InjuredSet`, `KnockedDown` plus anchors, set and cleared in different places; finding 2 is one of these drifting apart (`End` and `Undo` clear them differently).
+   Evidence: `src/ThroatBalls/Reaction.cs:17-35`; `ReactionController.cs:213-273` (read).
+   Fix: one "undo everything applied" routine used by both `End` and `Undo`, differing only in the wake-up timing.
+
+What holds up (read): event hooks are guarded and removed (`ThroatBallsScript.cs:91-110`); death, despawn and unload undo at once, and the delayed wake-up checks a generation counter so a stale one does nothing (`ReactionController.cs:224-233`, `:271`); the same blow counted twice is caught (`SameBlow`); the no-stand-up hold is a list without duplicates per the API check; hit markers get their collider disabled before the next physics step.
+
+### Not verified
+
+- Nothing was built, run, or checked in the game or the harness. All findings come from reading the code.
+- Not checked: whether the IK hands and the stun-clip cut actually show as a pop in the headset (findings 3, 4); whether the stun clip stops by itself after `ReleaseAll` (finding 2); whether a living NPC can have a null brain or locomotion (finding 1).
+- There is no frame-wise check of the reaction's start and end: the harness scenarios check log lines and end states. A per-frame trace of hand IK weight, animator Height and brain state over one reaction, or a filmed run of the start and end at full frame rate, would settle 3 and 4.
