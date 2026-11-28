@@ -61,6 +61,9 @@ namespace ThroatBalls
                     ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + zone + " hit shrugged off (roll " + F2(rolls.Reaction) + ", chance "
                         + Percent(zone == HitZone.Throat ? reactionSettings.ThroatReactionChance : reactionSettings.GroinReactionChance) + ")");
                     break;
+                case ReactionAction.SameBlow:
+                    ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + zone + " contact of the same blow, not counted again");
+                    break;
                 case ReactionAction.IgnoredWhileDown:
                     ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + zone + " hit ignored, he is down");
                     break;

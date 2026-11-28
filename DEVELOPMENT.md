@@ -39,6 +39,12 @@ The headless runs and one headset session (2026-11-23) are the in-game evidence 
 - Not verified in the game yet: run the harness on Linux, or check in the headset.
 - Open risk, not seen in this run: `WakeNow` puts back `updateTree` as it was at the hit. DMCS (kneel, back off) and HJ_Threat (panic) pause the tree for a while. If their release falls inside a reaction, the tree stays paused.
 
+## Bug: one blow counted up to three times (fixed in 0.6.2)
+
+- Seen: Windows run 2026-11-28. One kick reached the groin three times within 22 ms (11:58:45.543, .564, .565). One punch reached the throat twice within 41 ms (12:00:14.177, .218, logged as "Throat longer").
+- Effect: each contact rolled the chances again. With two contacts, the 50 % Groin Knockdown Chance became about 75 %.
+- Fix: `ReactionRules.SameBlowWindow` = 0.25 s. A contact on the spot that just counted, within that time, is `SameBlow`. Nothing changes and nothing is rolled. A different spot still counts, so throat and groin together still take him down. Tests: `SameBlowTests`.
+
 ## Versions
 
 | What | Version | Source |

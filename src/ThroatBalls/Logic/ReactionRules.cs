@@ -47,6 +47,9 @@ namespace ThroatBalls.Logic
         /// <summary>A hit while he is down changes nothing.</summary>
         IgnoredWhileDown,
 
+        /// <summary>Another contact of the blow just counted on the same spot (<see cref="ReactionRules.SameBlowWindow"/>): changes nothing, rolls nothing.</summary>
+        SameBlow,
+
         /// <summary>The reaction is over (time up, or the mod turned off).</summary>
         End,
     }
@@ -156,11 +159,22 @@ namespace ThroatBalls.Logic
     /// </summary>
     public static class ReactionRules
     {
+        /// <summary>
+        /// Seconds in which further contacts on the same spot belong to the blow that just counted. One punch or kick
+        /// reached the spot up to three times within 40 ms (Windows run 2026-11-28), and each contact rolled the chances.
+        /// Two real blows on the same spot come much more than a quarter second apart.
+        /// </summary>
+        public const float SameBlowWindow = 0.25f;
+
         public static ReactionStep OnHit(ReactionState state, HitZone zone, float now, ReactionSettings settings, ReactionRolls rolls)
         {
             if (zone == HitZone.None)
             {
                 return new ReactionStep(state, ReactionAction.None);
+            }
+            if (zone == state.LastZone && now - state.LastZoneAt < SameBlowWindow)
+            {
+                return new ReactionStep(state, ReactionAction.SameBlow);
             }
             if (state.Kind == ReactionKind.Down && now < state.Until)
             {
