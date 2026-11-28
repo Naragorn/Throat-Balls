@@ -49,14 +49,16 @@ namespace ThroatBalls.Logic
         /// The animator height at <paramref name="elapsed"/> seconds into a reaction with
         /// <paramref name="remaining"/> seconds left: down by the bend and the fall, up over the get-up time at the end.
         /// <paramref name="startHeight"/> is the height he had when this reaction started.
+        /// <paramref name="restHeight"/> is the height he had before the mod touched it: 1 standing, lower when
+        /// something else holds him down (a crippled man crawling, a duck). He returns there and never rises above it.
         /// </summary>
-        public static float BodyHeight(ReactionKind kind, float elapsed, float remaining, PoseSettings settings, float startHeight = 1f)
+        public static float BodyHeight(ReactionKind kind, float elapsed, float remaining, PoseSettings settings, float startHeight = 1f, float restHeight = 1f)
         {
             if (kind != ReactionKind.Groin && kind != ReactionKind.Down)
             {
-                return 1f;
+                return restHeight;
             }
-            var crouch = settings.GroinCrouchHeight;
+            var crouch = Math.Min(settings.GroinCrouchHeight, restHeight);
             // From where he is: a man already bent over (groin, then throat) must not straighten up first.
             var bend = Math.Min(startHeight, crouch);
             var down = Lerp(startHeight, bend, elapsed / BendTime);
@@ -66,17 +68,26 @@ namespace ThroatBalls.Logic
                 if (settings.FallStyle == FallStyle.Ragdoll)
                 {
                     // The ragdoll takes over at the end of the fall; the game stands it up at normal height.
-                    return IsDown(kind, elapsed, settings) ? 1f : down;
+                    return IsDown(kind, elapsed, settings) ? restHeight : down;
                 }
-                low = settings.LyingHeight;
+                low = Math.Min(settings.LyingHeight, restHeight);
                 if (elapsed > BendTime)
                 {
                     down = Lerp(bend, Math.Min(bend, low), settings.FallTime > 0f ? (elapsed - BendTime) / settings.FallTime : 1f);
                 }
             }
-            var up = settings.GetUpTime > 0f ? Lerp(1f, low, remaining / settings.GetUpTime) : (remaining > 0f ? low : 1f);
-            return Math.Max(down, up);
+            var up = settings.GetUpTime > 0f ? Lerp(restHeight, low, remaining / settings.GetUpTime) : (remaining > 0f ? low : restHeight);
+            return Math.Min(restHeight, Math.Max(down, up));
         }
+
+        /// <summary>
+        /// The animator height still reads what the mod wrote last. If not, something else set it since (the Achilles
+        /// mod's crawl, a grab, the ragdoll): the mod lets go of it and does not write it back.
+        /// </summary>
+        public static bool HeightIsOurs(float lastWritten, float read) => Math.Abs(lastWritten - read) < 0.01f;
+
+        /// <summary>The mod holds him below where he was, so it has to bring him back there at the end.</summary>
+        public static bool HoldsHeight(float height, float restHeight) => height < restHeight - 0.005f;
 
         /// <summary>The combo's NPC is on the ground from the end of the bend and the fall.</summary>
         public static bool IsDown(ReactionKind kind, float elapsed, PoseSettings settings)

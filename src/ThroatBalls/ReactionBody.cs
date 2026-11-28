@@ -187,8 +187,25 @@ namespace ThroatBalls
         public static void SetHeight(Reaction r, float height)
         {
             r.Creature.SetAnimatorHeightRatio(height);
-            r.HeightSet = height < 1f;
+            r.HeightSet = PoseRules.HoldsHeight(height, r.RestHeight);
             r.Height = height;
+        }
+
+        /// <summary>The mod holds the height, but it no longer reads what the mod wrote: something else set it (<see cref="PoseRules.HeightIsOurs"/>).</summary>
+        public static bool HeightTakenOver(Reaction r)
+        {
+            return r.HeightSet && !PoseRules.HeightIsOurs(r.Height, r.Creature.GetAnimatorHeightRatio());
+        }
+
+        /// <summary>Back to where he was, if the mod still holds the height; a height something else took over stays as it is.</summary>
+        public static void RestoreHeight(Reaction r)
+        {
+            if (r.HeightSet && !HeightTakenOver(r))
+            {
+                r.Creature.SetAnimatorHeightRatio(r.RestHeight);
+                r.Height = r.RestHeight;
+            }
+            r.HeightSet = false;
         }
 
         public static void SetInjured(Reaction r, bool injured)

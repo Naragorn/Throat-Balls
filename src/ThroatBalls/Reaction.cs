@@ -34,6 +34,12 @@ namespace ThroatBalls
         public float Height = 1f;
 
         public float StartHeight = 1f;
+
+        /// <summary>The height he had before the mod touched it; he returns there (1 standing, lower when something else holds him down).</summary>
+        public float RestHeight = 1f;
+
+        /// <summary>Something else set the height during this reaction: the mod no longer writes it.</summary>
+        public bool HeightLost;
         public bool InjuredSet;
 
         /// <summary>Ragdoll fall: knocked down and held there (no-stand-up hold).</summary>

@@ -158,9 +158,19 @@ namespace ThroatBalls
             var elapsed = now - r.State.StartedAt;
             var creature = r.Creature;
             // The throat keeps the standing height; after a groin reaction (combo off) it straightens up at once.
-            if (kind != ReactionKind.Throat || r.HeightSet)
+            if (!r.HeightLost && (kind != ReactionKind.Throat || r.HeightSet))
             {
-                ReactionBody.SetHeight(r, PoseRules.BodyHeight(kind, elapsed, r.State.Until - now, poseSettings, r.StartHeight));
+                if (ReactionBody.HeightTakenOver(r))
+                {
+                    // The Achilles mod's crawl, a grab, the ragdoll: the height is theirs now.
+                    r.HeightLost = true;
+                    r.HeightSet = false;
+                    ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | height set by something else (" + F2(creature.GetAnimatorHeightRatio()) + "), left alone");
+                }
+                else
+                {
+                    ReactionBody.SetHeight(r, PoseRules.BodyHeight(kind, elapsed, r.State.Until - now, poseSettings, r.StartHeight, r.RestHeight));
+                }
             }
             var curled = kind == ReactionKind.Down && poseSettings.FallStyle == FallStyle.CurlUp && elapsed > PoseRules.BendTime;
             ReactionBody.SetInjured(r, curled);
@@ -203,8 +213,6 @@ namespace ThroatBalls
             var kind = r.State.Kind;
             var creature = r.Creature;
             r.Generation++;
-            // The new reaction's height starts where the body is now: no jump up between two reactions.
-            r.StartHeight = r.HeightSet ? r.Height : 1f;
             r.LastSoundLength = PoseRules.UnknownChokeLength;
             if (ModOptions.Sounds)
             {
@@ -218,12 +226,24 @@ namespace ThroatBalls
                 ReactionBody.DropWeapons(r);
             }
             ReactionBody.KnockOut(r);
+            // Read after the knock-out: the brain's own duck (BrainModuleDefense.StopDefense) has let go by now.
+            // The new reaction's height starts where the body is now: no jump up between two reactions.
+            var height = creature.GetAnimatorHeightRatio();
+            if (!r.HeightSet || ReactionBody.HeightTakenOver(r))
+            {
+                // Not held by the mod: where he is now is where he returns to (standing 1, a crippled man crawling 0.2).
+                r.RestHeight = height;
+                r.HeightSet = false;
+            }
+            r.StartHeight = height;
+            r.HeightLost = false;
             ReactionBody.SetStunClip(r, kind == ReactionKind.Throat);
             ReactionBody.SetHands(r, PoseRules.HandsTo(kind), ModOptions.Fill(zoneSettings));
             ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + kind + " start" + cause
                 + (before != ReactionKind.None ? " (was " + before + ")" : string.Empty)
                 + " | " + F(r.State.Until - now) + " s | weapons " + (drops ? "dropped" : "kept")
-                + (kind == ReactionKind.Down ? " | fall " + ModOptions.FallStyle : string.Empty));
+                + (kind == ReactionKind.Down ? " | fall " + ModOptions.FallStyle : string.Empty)
+                + (r.RestHeight < 0.99f ? " | he was at height " + F2(r.RestHeight) + " and returns there" : string.Empty));
         }
 
         /// <summary>
@@ -249,7 +269,7 @@ namespace ThroatBalls
         {
             var creature = r.Creature;
             ReactionBody.ClearHands(r);
-            ReactionBody.SetHeight(r, 1f);
+            ReactionBody.RestoreHeight(r);
             ReactionBody.SetInjured(r, false);
             ReactionBody.ReleaseHold(r, this);
             if (atOnce)
@@ -298,10 +318,7 @@ namespace ThroatBalls
             if (creature != null)
             {
                 ReactionBody.ClearHands(r);
-                if (r.HeightSet)
-                {
-                    ReactionBody.SetHeight(r, 1f);
-                }
+                ReactionBody.RestoreHeight(r);
                 ReactionBody.SetInjured(r, false);
                 ReactionBody.ReleaseHold(r, this);
                 if (wake && !creature.isKilled)

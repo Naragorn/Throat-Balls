@@ -39,6 +39,13 @@ The headless runs and one headset session (2026-11-23) are the in-game evidence 
 - Not verified in the game yet: run the harness on Linux, or check in the headset.
 - Open risk, not seen in this run: `WakeNow` puts back `updateTree` as it was at the hit. DMCS (kneel, back off) and HJ_Threat (panic) pause the tree for a while. If their release falls inside a reaction, the tree stays paused.
 
+## Shared body height: he stood up and lay down again (fixed in 0.7.1)
+
+- Seen: headset run 2026-11-28 21:26 to 21:48 (Nadi: "teilweise stehen npcs wieder auf und liegen dann wieder nach balls oder heels"). 21:37:11: a groin hit on a man the Achilles mod held crawling at animator height 0.2. Achilles logged `height before=0.84`, then `before=0.60` every 0.5 s: the mod started its bend at 1.0, held 0.6 against Achilles' 0.2 (Achilles writes on its 0.5 s check, the mod every frame), and ended at 1.0 until Achilles' next check.
+- Cause: the animator height is shared (Achilles crawl, `BrainModuleDefense` duck, a grab via `HandleRagdoll`, the ragdoll), and the mod treated it as its own: bends started at 1, ends wrote 1.
+- Fix: `Reaction.RestHeight` is the height read after the knock-out (`Creature.GetAnimatorHeightRatio`); `PoseRules.BodyHeight` never rises above it and returns to it. If the height no longer reads what the mod wrote (`PoseRules.HeightIsOurs`), something else took it: the mod stops writing and does not restore (`ReactionBody.HeightTakenOver`, `RestoreHeight`). The start line shows `he was at height 0.20 and returns there`.
+- Not changed: a crawling man still gets the hands, the sound and the brain off for the reaction. Not verified in the game.
+
 ## Headset run 2026-11-28 evening: three changes (0.7.0)
 
 - **Next Hit Ends Reaction** (Nadi: "mich nervt dass die npcs nach dem throat oder balls incapacitated sind; der nächste hit setzt sie zurück"). `ReactionRules.OnOtherHit`: any other hit of the player with damage ends a throat or groin reaction at once (no stun end clip, brain on), a man on the ground gets up over Get Up Time. Not counted: further contacts of the blow that started or lengthened the reaction (`SameBlowWindow`), and counted low blows, which keep their meaning (same spot: longer; other spot: down). Option Always (default), Not On The Ground, Never. Grabs do not end it.
