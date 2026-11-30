@@ -208,6 +208,12 @@ namespace ThroatBalls
             r.HeightSet = false;
         }
 
+        /// <summary>The animator's Injured float (the curled-up lying pose).</summary>
+        public static float ReadInjured(Creature creature)
+        {
+            return creature.animator != null ? creature.animator.GetFloat(Brain.hashInjured) : 0f;
+        }
+
         public static void SetInjured(Reaction r, bool injured)
         {
             if (injured || r.InjuredSet)

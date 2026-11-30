@@ -22,6 +22,13 @@ Everything about how the mod is built and tested: versions, the game APIs used a
 
 The headless runs and one headset session (2026-11-23) are the in-game evidence so far. Every other "verified" below means read in the decompiled DLL and compiled against it.
 
+## Pose Trace (Debug, 2026-11-30)
+
+- The frame-wise check the state-change rules ask for. With **Pose Trace** on (Debug, off by default), every frame while he reacts writes a `POSE` line: the animator's Height and Injured, both IK hand weights, ragdoll state, and head, hands and hips in the NPC's own space (`PoseTracer.cs`).
+- A jump from one frame to the next is logged as `POSE JUMP` (`Logic/PoseTrace.cs`, unit-tested): a value that moved more than 0.05 in one frame and faster than 7.5 per second, a body part more than 8 cm and faster than 6 m/s. Every curve the options allow stays below that (the steepest: a 0.2 s fall from 1 to 0, 5 per second). Height and Injured count only while he stands (`Ragdoll.SetState` writes the height itself); body parts only while he reacts. The values are also checked with Debug Logging alone, without the per-frame lines.
+- `harness/films/transitions.txt` films seven cases with the trace on (groin; groin then throat; throat then groin down; the same spot again while he straightens up; hit again; mod off while down; ragdoll). `tools/pose-report.py <Player.log>` lists each NPC's reactions, its `POSE JUMP` lines and the largest step per frame of every value.
+- This commit adds only the trace; the behaviour is that of 0.7.1. Its film run is the "before" of the flicker fix.
+
 ## Bug: NPCs stood still after a reaction (fixed in 0.6.1)
 
 - Seen: Windows run 2026-11-28 (`Player.log`). After a groin or throat reaction ended, NPCs did not turn, walk or attack.

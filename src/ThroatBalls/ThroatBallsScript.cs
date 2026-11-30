@@ -71,7 +71,7 @@ namespace ThroatBalls
         {
             try
             {
-                reactions.Update(Time.time);
+                reactions.Update(Time.time, Time.deltaTime);
             }
             catch (Exception ex)
             {

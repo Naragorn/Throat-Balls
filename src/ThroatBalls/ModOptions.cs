@@ -256,6 +256,11 @@ namespace ThroatBalls
         [ModOptionOrder(1)]
         public static bool ShowZones;
 
+        [ModOption("Pose Trace", "Writes his height, curl, hands and body parts to the log every frame while he reacts, and every jump from one frame to the next. For finding flicker; makes the log large.")]
+        [ModOptionCategory(DebugCategory, 9)]
+        [ModOptionOrder(2)]
+        public static bool PoseTrace;
+
         // The Fill methods copy the menu values into a kept settings object: read every frame, no allocation.
 
         public static LowBlowSettings Fill(LowBlowSettings s)

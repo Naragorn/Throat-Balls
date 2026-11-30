@@ -66,5 +66,29 @@ namespace ThroatBalls
 
         /// <summary>Set when the reaction ended; the delayed wake-up only runs for this one.</summary>
         public int Generation;
+
+        /// <summary>Last frame's values for Pose Trace and the jump check (<see cref="PoseTracer"/>).</summary>
+        public PoseSample LastSample;
+
+        /// <summary>Nothing of the body is held any more (the end gives everything back at once).</summary>
+        public bool BodySettled => !HeightSet && !InjuredSet && LeftAnchor == null && RightAnchor == null;
+    }
+
+    /// <summary>What the trace saw last frame (no allocation per frame).</summary>
+    internal struct PoseSample
+    {
+        public bool Valid;
+
+        /// <summary>He reacted in that frame (the brain off): the body parts are checked from there.</summary>
+        public bool Reacting;
+        public float Height;
+        public float Injured;
+        public float LeftWeight;
+        public float RightWeight;
+        public bool Standing;
+        public Vec3 Head;
+        public Vec3 LeftHand;
+        public Vec3 RightHand;
+        public Vec3 Hips;
     }
 }

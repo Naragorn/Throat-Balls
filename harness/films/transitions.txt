@@ -1,0 +1,127 @@
+# Flicker scan 2026-11-30 (Nadi: "scan den code und schau ob noch wo flackern auftreten könnte und fix das"): films
+# of every change of the pose, with Pose Trace on: a POSE line per frame and a POSE JUMP line for every jump from
+# one frame to the next (Logic/PoseTrace: Height, Injured, the IK hand weights, head, hands, hips). Run with the build
+# before the fix and with the fix; tools/pose-report.py lists each case's reactions, jumps and largest steps from the
+# run's Player.log. Only log lines both builds write are expected, so the run goes through either way.
+# Not part of the regression runs (harness/7-transitions.txt checks the same cases without films).
+# Run: tools/harness.sh --as-shipped harness/films/transitions.txt
+wait-level
+set-option ThroatBalls "Throat Balls Enabled" true
+set-option ThroatBalls "Debug Logging" true
+set-option ThroatBalls "Pose Trace" true
+# Sounds off: the throat lasts Throat Duration exactly (the choke repeats would lengthen it).
+set-option ThroatBalls "Sounds" false
+# Chances pinned: a run must not depend on a roll.
+set-option ThroatBalls "Throat Reaction Chance" 1
+set-option ThroatBalls "Groin Reaction Chance" 1
+set-option ThroatBalls "Groin Knockdown Chance" 0
+set-option ThroatBalls "Both Hits Knockdown Chance" 1
+set-option ThroatBalls "Allowed Hits" "Fists, Kicks, Blunt Weapons"
+set-option ThroatBalls "Metal Armor Protects" false
+set-option ThroatBalls "Men Only" true
+set-option ThroatBalls "Throat Duration" 3
+set-option ThroatBalls "Groin Duration" 3
+set-option ThroatBalls "Down Duration" 5
+set-option ThroatBalls "Both Hits Take Him Down" true
+set-option ThroatBalls "Fall Style" CurlUp
+set-option ThroatBalls "Next Hit Ends Reaction" "Always"
+frame-rate 90
+
+# 1. Groin alone: bends over, hands to the groin, straightens up, hands off.
+spawn-npc HumanMale distance=1.5 facing=0 brain=HumanDummy
+record-start 1-groin fps=60 width=640 height=360 views=npc distance=2 rise=1.0 angle=60
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin start
+await-log 5 | Groin end (time up)
+wait 1
+record-stop
+
+# 2. Groin, then throat (Both Hits off): from the bend back up, the hands from the groin to the throat.
+set-option ThroatBalls "Both Hits Take Him Down" false
+spawn-npc HumanMale distance=1.5 angle=45 facing=0 brain=HumanDummy
+record-start 2-groin-then-throat fps=60 width=640 height=360 views=npc distance=2 rise=1.0 angle=60
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin start
+wait 1
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start (was Groin)
+await-log 5 | Throat end (time up)
+wait 1.5
+record-stop
+set-option ThroatBalls "Both Hits Take Him Down" true
+
+# 3. Throat, then groin: down curled up, the hands from the throat to the groin, up again after Down Duration.
+spawn-npc HumanMale distance=1.5 angle=-45 facing=0 brain=HumanDummy
+record-start 3-throat-then-groin-down fps=60 width=640 height=360 views=npc distance=2 rise=1.0 angle=60
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+wait 1
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Down start (both hits
+await-log 7 | Down end (time up)
+wait 1
+record-stop
+
+# 4. The same spot again while he straightens up: he bends again from where he is.
+spawn-npc HumanMale distance=1.5 angle=90 facing=0 brain=HumanDummy
+record-start 4-groin-again-while-rising fps=60 width=640 height=360 views=npc distance=2 rise=1.0 angle=60
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin start
+wait 2.2
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin longer
+await-log 5 | Groin end (time up)
+wait 1
+record-stop
+
+# 5. Hit again (Next Hit Ends Reaction): the reaction ends at once and he fights on.
+spawn-npc HumanMale distance=1.5 angle=-90 facing=0 brain=HumanDummy
+record-start 5-groin-hit-again fps=60 width=640 height=360 views=npc distance=2 rise=1.0 angle=60
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin start
+wait 1
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=5
+expect-log | Groin end (hit again)
+wait 1.5
+record-stop
+
+# 6. The mod turned off while he lies curled up.
+spawn-npc HumanMale distance=1.5 angle=135 facing=0 brain=HumanDummy
+record-start 6-mod-off-while-down fps=60 width=640 height=360 views=npc distance=2 rise=1.0 angle=60
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+wait 1
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Down start (both hits
+wait 3
+set-option ThroatBalls "Throat Balls Enabled" false
+expect-log | Down end (mod turned off)
+wait 2.5
+record-stop
+set-option ThroatBalls "Throat Balls Enabled" true
+
+# 7. Ragdoll fall: the ragdoll takes the height at the fall, the game stands him up at the end.
+set-option ThroatBalls "Fall Style" Ragdoll
+spawn-npc HumanMale distance=1.5 angle=-135 facing=0 brain=HumanDummy
+record-start 7-ragdoll-down fps=60 width=640 height=360 views=npc distance=2 rise=1.0 angle=60
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+wait 1
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Down start (both hits
+await-log 3 | down (ragdoll)
+await-log 6 | Down end (time up)
+wait 3
+record-stop
+set-option ThroatBalls "Fall Style" CurlUp
+
+set-option ThroatBalls "Pose Trace" false
+set-option ThroatBalls "Sounds" true
+expect-no-log Exception

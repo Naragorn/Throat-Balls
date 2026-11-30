@@ -103,7 +103,7 @@ namespace ThroatBalls
             }
         }
 
-        public void Update(float now)
+        public void Update(float now, float dt)
         {
             if (reactions.Count == 0)
             {
@@ -115,7 +115,7 @@ namespace ThroatBalls
             done.Clear();
             foreach (var pair in reactions)
             {
-                if (!Tick(pair.Value, now, enabled))
+                if (!Tick(pair.Value, now, dt, enabled))
                 {
                     done.Add(pair.Key);
                 }
@@ -128,7 +128,7 @@ namespace ThroatBalls
         }
 
         /// <summary>One NPC, one frame. False when there is nothing left to keep.</summary>
-        private bool Tick(Reaction r, float now, bool enabled)
+        private bool Tick(Reaction r, float now, float dt, bool enabled)
         {
             var creature = r.Creature;
             if (creature == null || creature.isKilled)
@@ -145,9 +145,11 @@ namespace ThroatBalls
             }
             if (!r.State.IsActive)
             {
+                PoseTracer.Frame(r, now, dt);
                 return !ReactionRules.Forgettable(r.State, now, reactionSettings);
             }
             Hold(r, now);
+            PoseTracer.Frame(r, now, dt);
             return true;
         }
 
@@ -212,6 +214,7 @@ namespace ThroatBalls
         {
             var kind = r.State.Kind;
             var creature = r.Creature;
+            PoseTracer.Before(r);
             r.Generation++;
             r.LastSoundLength = PoseRules.UnknownChokeLength;
             if (ModOptions.Sounds)
