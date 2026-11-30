@@ -18,6 +18,14 @@ player-grab SwordShortCommon
 spawn-npc HumanMale distance=1.1 angle=0 brain=HumanDummy
 hit-npc Torso velocity=1.5 push=3
 expect-npc state Destabilized within=2
+# Turned off, the hit markers go in the same frame as the zones (they stayed up to 5 s before 0.7.2). Checked here,
+# before the stab: since 2026-11-30 the stab no longer reaches the NPC in the harness (tip stays ~1.9 m away, the
+# 0.7.1 build too), which stops the scenario there.
+mark
+set-option ThroatBalls "Show Zones" false
+expect-log ZONES | Show Zones off: removed the zones of
+expect-no-log and 0 hit markers
+set-option ThroatBalls "Show Zones" true
 wait 1
 mark
 player-stab Torso speed=2
@@ -27,9 +35,4 @@ wait 2
 expect-no-log immediately is not permitted
 expect-no-log [/ThroatBalls.Hit]
 expect-no-log Exception
-# Turned off, the hit markers go in the same frame as the zones (they stayed up to 5 s before 0.7.2).
-mark
-set-option ThroatBalls "Show Zones" false
-expect-log ZONES | Show Zones off: removed the zones of
-expect-no-log and 0 hit markers
 quit
