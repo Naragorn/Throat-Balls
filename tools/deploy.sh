@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Throat Balls (Release) and copies ThroatBalls.dll + manifest.json (+ Sounds/README.txt, Sounds/throat-choke.wav) into BOTH game installs: the Linux
+# Builds Throat Balls (Release) and copies ThroatBalls.dll + .pdb + manifest.json (+ Sounds/README.txt, Sounds/throat-choke.wav) into BOTH game installs: the Linux
 # Steam copy and the Windows Steam copy (Vortex manages that Mods folder; the mod lies next to the others).
 # Refuses uncommitted src changes, then checks that all copies have the same md5. Template: AchillesBAS tools/deploy.sh.
 # Linux only (the Linux install is not reachable from Windows).
@@ -23,16 +23,21 @@ for mods in "$LINUX_MODS" "$WINDOWS_MODS"; do
     exit 1
   fi
   mkdir -p "$mods/ThroatBalls"
-  cp "$DIST/ThroatBalls.dll" "$DIST/manifest.json" "$mods/ThroatBalls/"
+  # The PDB with the DLL: the game loads both when a PDB lies there (ModManager.TryLoadAssembly), so a PDB left by
+  # another deploy (DeployToGame on Windows) would give the wrong line numbers in stack traces.
+  cp "$DIST/ThroatBalls.dll" "$DIST/ThroatBalls.pdb" "$DIST/manifest.json" "$mods/ThroatBalls/"
   # Only the mod's own files in Sounds/ (the README and the shipped choke): the player's other WAV files stay as they are.
   mkdir -p "$mods/ThroatBalls/Sounds"
   cp "$DIST/Sounds/README.txt" "$DIST/Sounds/throat-choke.wav" "$mods/ThroatBalls/Sounds/"
 done
 want=$(md5sum "$DIST/ThroatBalls.dll" | cut -d' ' -f1)
+pdb=$(md5sum "$DIST/ThroatBalls.pdb" | cut -d' ' -f1)
 choke=$(md5sum "$DIST/Sounds/throat-choke.wav" | cut -d' ' -f1)
 for mods in "$LINUX_MODS" "$WINDOWS_MODS"; do
   got=$(md5sum "$mods/ThroatBalls/ThroatBalls.dll" | cut -d' ' -f1)
   [ "$got" = "$want" ] || { echo "deploy: md5 mismatch in $mods" >&2; exit 1; }
+  got=$(md5sum "$mods/ThroatBalls/ThroatBalls.pdb" | cut -d' ' -f1)
+  [ "$got" = "$pdb" ] || { echo "deploy: md5 mismatch of ThroatBalls.pdb in $mods" >&2; exit 1; }
   got=$(md5sum "$mods/ThroatBalls/Sounds/throat-choke.wav" | cut -d' ' -f1)
   [ "$got" = "$choke" ] || { echo "deploy: md5 mismatch of throat-choke.wav in $mods" >&2; exit 1; }
 done
