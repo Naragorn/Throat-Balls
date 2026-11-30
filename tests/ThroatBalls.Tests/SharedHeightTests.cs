@@ -67,25 +67,6 @@ namespace ThroatBalls.Tests
             Assert.Equal(0.8f, PoseRules.BodyHeight(ReactionKind.Throat, 1f, 1f, Settings(), 0.8f, 0.8f), 4);
         }
 
-        [Theory]
-        [InlineData(0.6f, 0.6f, true)]
-        [InlineData(0.6f, 0.605f, true)]
-        [InlineData(0.6f, 0.2f, false)]
-        [InlineData(0.6f, 1f, false)]
-        public void The_height_is_ours_while_it_still_reads_what_we_wrote(float written, float read, bool ours)
-        {
-            Assert.Equal(ours, PoseRules.HeightIsOurs(written, read));
-        }
-
-        [Theory]
-        [InlineData(0.6f, 1f, true)]
-        [InlineData(1f, 1f, false)]
-        [InlineData(0.2f, 0.2f, false)]
-        [InlineData(0.199f, 0.2f, false)]
-        [InlineData(0.1f, 0.2f, true)]
-        public void We_hold_the_height_only_below_where_he_was(float height, float rest, bool held)
-        {
-            Assert.Equal(held, PoseRules.HoldsHeight(height, rest));
-        }
+        // Whether the height is still the mod's and when it lets go: SharedFloatTests (since 0.7.2).
     }
 }

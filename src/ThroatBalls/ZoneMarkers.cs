@@ -42,12 +42,14 @@ namespace ThroatBalls
             if (ModOptions.ShowZones && ModOptions.ModEnabled)
             {
                 PlaceZones();
+                ExpireHitMarkers();
             }
-            else if (zones.Count > 0)
+            else if (zones.Count > 0 || hitMarkers.Count > 0)
             {
-                ClearZones();
+                // Turned off: zones and hit markers go in the same frame (the markers stayed up to 5 s before 0.7.2).
+                ModLog.Verbose("ZONES | Show Zones off: removed the zones of " + zones.Count + " NPCs and " + hitMarkers.Count + " hit markers");
+                Clear();
             }
-            ExpireHitMarkers();
         }
 
         public void AddHitMarker(Vector3 position, bool counted)

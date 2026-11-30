@@ -27,4 +27,9 @@ wait 2
 expect-no-log immediately is not permitted
 expect-no-log [/ThroatBalls.Hit]
 expect-no-log Exception
+# Turned off, the hit markers go in the same frame as the zones (they stayed up to 5 s before 0.7.2).
+mark
+set-option ThroatBalls "Show Zones" false
+expect-log ZONES | Show Zones off: removed the zones of
+expect-no-log and 0 hit markers
 quit

@@ -90,11 +90,11 @@ namespace ThroatBalls
             var standing = last.Standing && now.Standing;
             if (standing)
             {
-                Value(r, phase, "height", last.Height, now.Height, dt);
-                Value(r, phase, "injured", last.Injured, now.Injured, dt);
+                Value(r, phase, "height", last.Height, now.Height, dt, !r.Pose.Height.Lost);
+                Value(r, phase, "injured", last.Injured, now.Injured, dt, !r.Pose.Injured.Lost);
             }
-            Value(r, phase, "left hand weight", last.LeftWeight, now.LeftWeight, dt);
-            Value(r, phase, "right hand weight", last.RightWeight, now.RightWeight, dt);
+            Value(r, phase, "left hand weight", last.LeftWeight, now.LeftWeight, dt, r.Left.Anchor != null);
+            Value(r, phase, "right hand weight", last.RightWeight, now.RightWeight, dt, r.Right.Anchor != null);
             if (bones && standing)
             {
                 Bone(r, phase, "head", last.Head, now.Head, dt);
@@ -104,11 +104,13 @@ namespace ThroatBalls
             }
         }
 
-        private static void Value(Reaction r, string phase, string what, float before, float after, float dt)
+        /// <param name="mods">The mod still has this value; otherwise something else set it (a grab, the game), named in the line.</param>
+        private static void Value(Reaction r, string phase, string what, float before, float after, float dt, bool mods)
         {
             if (PoseTrace.ValueJumped(before, after, dt))
             {
-                ModLog.Info("POSE JUMP | " + GameAdapters.Label(r.Creature) + " | " + phase + " | " + what + " " + F3(before) + " -> " + F3(after) + " in " + F3(dt) + " s");
+                ModLog.Info("POSE JUMP | " + GameAdapters.Label(r.Creature) + " | " + phase + " | " + what + " " + F3(before) + " -> " + F3(after)
+                    + " in " + F3(dt) + " s" + (mods ? string.Empty : " (set by something else)"));
             }
         }
 

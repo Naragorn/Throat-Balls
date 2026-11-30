@@ -5,9 +5,11 @@ using ThunderRoad;
 namespace ThroatBalls
 {
     /// <summary>
-    /// Runs every NPC's reaction: a counted hit goes through <see cref="ReactionRules"/>, every frame the body
-    /// follows <see cref="PoseRules"/>, and the end undoes exactly what was changed (<see cref="ReactionBody"/>).
-    /// Per frame it only touches NPCs that react or wait for a second hit; nothing is allocated.
+    /// Runs every NPC's reaction: a counted hit goes through <see cref="ReactionRules"/>, every frame the body follows
+    /// <see cref="BodyPose"/> and <see cref="HandRules"/>, and the end lets go of exactly what was changed
+    /// (<see cref="ReactionBody"/>). Nothing switches in one frame: the pose starts where the body is, and after the end
+    /// the body eases back before the NPC is forgotten (flicker scan 2026-11-30).
+    /// Per frame it only touches NPCs that react, let go, or wait for a second hit; nothing is allocated.
     /// </summary>
     internal sealed class ReactionController
     {
@@ -55,6 +57,8 @@ namespace ThroatBalls
                     Begin(r, now, before, " (groin, roll " + F2(rolls.Knockdown) + " < " + Percent(reactionSettings.GroinKnockdownChance) + ")");
                     break;
                 case ReactionAction.Extend:
+                    // The same spot again: the bend starts over from where he is (he may be straightening up already).
+                    r.Pose.Again(now, creature.GetAnimatorHeightRatio(), ReactionBody.ReadInjured(creature));
                     ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + r.State.Kind + " longer, until +" + F(r.State.Until - now) + " s");
                     break;
                 case ReactionAction.Shrugged:
@@ -82,7 +86,7 @@ namespace ThroatBalls
             r.State = step.Next;
             if (step.Action == ReactionAction.Interrupted)
             {
-                End(r, kind, "hit again", atOnce: true);
+                End(r, kind, "hit again", now, interrupted: true);
             }
             else if (step.Action == ReactionAction.GettingUp)
             {
@@ -112,10 +116,30 @@ namespace ThroatBalls
             var enabled = ModOptions.ModEnabled;
             ModOptions.Fill(reactionSettings);
             ModOptions.Fill(poseSettings);
+            ModOptions.Fill(zoneSettings);
             done.Clear();
             foreach (var pair in reactions)
             {
-                if (!Tick(pair.Value, now, dt, enabled))
+                bool keep;
+                try
+                {
+                    keep = Tick(pair.Value, now, dt, enabled);
+                }
+                catch (System.Exception ex)
+                {
+                    // One NPC failing must not stop the others from ending (state-change audit 2026-11-28, finding 1).
+                    ModLog.Error("Reaction #" + pair.Key + " failed and is undone: " + ex);
+                    try
+                    {
+                        Undo(pair.Value, "error", wake: true);
+                    }
+                    catch (System.Exception undoFailed)
+                    {
+                        ModLog.Error("Reaction #" + pair.Key + " could not be undone: " + undoFailed);
+                    }
+                    keep = false;
+                }
+                if (!keep)
                 {
                     done.Add(pair.Key);
                 }
@@ -141,50 +165,41 @@ namespace ThroatBalls
             {
                 var kind = r.State.Kind;
                 r.State = step.Next;
-                End(r, kind, enabled ? "time up" : "mod turned off");
+                End(r, kind, enabled ? "time up" : "mod turned off", now, interrupted: false);
             }
-            if (!r.State.IsActive)
+            if (r.State.IsActive)
             {
-                PoseTracer.Frame(r, now, dt);
-                return !ReactionRules.Forgettable(r.State, now, reactionSettings);
+                Hold(r, now, dt);
             }
-            Hold(r, now);
+            else if (!r.BodySettled)
+            {
+                // After the end: what the curve had not brought back yet eases back (hit again, mod turned off).
+                ReactionBody.ApplyPose(r, r.Pose.Step(now, 0f, creature.GetAnimatorHeightRatio(), ReactionBody.ReadInjured(creature), poseSettings));
+                ReactionBody.StepHands(r, BodyTarget.None, wanted: false, now, dt, zoneSettings, atStart: false);
+            }
             PoseTracer.Frame(r, now, dt);
-            return true;
+            return r.State.IsActive || !r.BodySettled || !ReactionRules.Forgettable(r.State, now, reactionSettings);
         }
 
         /// <summary>The body each frame while it reacts.</summary>
-        private void Hold(Reaction r, float now)
+        private void Hold(Reaction r, float now, float dt)
         {
             var kind = r.State.Kind;
-            var elapsed = now - r.State.StartedAt;
+            var remaining = r.State.Until - now;
             var creature = r.Creature;
-            // The throat keeps the standing height; after a groin reaction (combo off) it straightens up at once.
-            if (!r.HeightLost && (kind != ReactionKind.Throat || r.HeightSet))
-            {
-                if (ReactionBody.HeightTakenOver(r))
-                {
-                    // The Achilles mod's crawl, a grab, the ragdoll: the height is theirs now.
-                    r.HeightLost = true;
-                    r.HeightSet = false;
-                    ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | height set by something else (" + F2(creature.GetAnimatorHeightRatio()) + "), left alone");
-                }
-                else
-                {
-                    ReactionBody.SetHeight(r, PoseRules.BodyHeight(kind, elapsed, r.State.Until - now, poseSettings, r.StartHeight, r.RestHeight));
-                }
-            }
-            var curled = kind == ReactionKind.Down && poseSettings.FallStyle == FallStyle.CurlUp && elapsed > PoseRules.BendTime;
-            ReactionBody.SetInjured(r, curled);
-            if (kind == ReactionKind.Down && poseSettings.FallStyle == FallStyle.Ragdoll && PoseRules.IsDown(kind, elapsed, poseSettings))
+            if (kind == ReactionKind.Down && poseSettings.FallStyle == FallStyle.Ragdoll && PoseRules.IsDown(kind, now - r.State.StartedAt, poseSettings))
             {
                 if (!r.KnockedDown)
                 {
+                    // Before the pose: from this frame on the ragdoll has the height (SetState writes it), the mod no more.
                     ReactionBody.KnockDown(r, this);
+                    r.Pose.KnockedDown();
                     ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | down (ragdoll)");
                 }
                 creature.brain.AddNoStandUpModifier(this);
             }
+            ReactionBody.ApplyPose(r, r.Pose.Step(now, remaining, creature.GetAnimatorHeightRatio(), ReactionBody.ReadInjured(creature), poseSettings));
+            ReactionBody.StepHands(r, PoseRules.HandsTo(kind), HandRules.Wanted(kind, remaining), now, dt, zoneSettings, atStart: false);
             // As the game's own stun does every frame: no walking on while out of it.
             creature.locomotion.moveDirection = UnityEngine.Vector3.zero;
             if (!ModOptions.Sounds)
@@ -216,6 +231,7 @@ namespace ThroatBalls
             var creature = r.Creature;
             PoseTracer.Before(r);
             r.Generation++;
+            r.HandsMissingLogged = false;
             r.LastSoundLength = PoseRules.UnknownChokeLength;
             if (ModOptions.Sounds)
             {
@@ -228,25 +244,23 @@ namespace ThroatBalls
             {
                 ReactionBody.DropWeapons(r);
             }
+            // What is shown before the knock-out is where the pose starts; where the knock-out leaves him is where he
+            // rests (the brain's own duck, BrainModuleDefense.StopDefense, stands him up at 1 in the same call).
+            var heightBefore = creature.GetAnimatorHeightRatio();
+            var injuredBefore = ReactionBody.ReadInjured(creature);
             ReactionBody.KnockOut(r);
-            // Read after the knock-out: the brain's own duck (BrainModuleDefense.StopDefense) has let go by now.
-            // The new reaction's height starts where the body is now: no jump up between two reactions.
-            var height = creature.GetAnimatorHeightRatio();
-            if (!r.HeightSet || ReactionBody.HeightTakenOver(r))
-            {
-                // Not held by the mod: where he is now is where he returns to (standing 1, a crippled man crawling 0.2).
-                r.RestHeight = height;
-                r.HeightSet = false;
-            }
-            r.StartHeight = height;
-            r.HeightLost = false;
+            r.Pose.Begin(kind, now, heightBefore, creature.GetAnimatorHeightRatio(), injuredBefore, ReactionBody.ReadInjured(creature));
             ReactionBody.SetStunClip(r, kind == ReactionKind.Throat);
-            ReactionBody.SetHands(r, PoseRules.HandsTo(kind), ModOptions.Fill(zoneSettings));
+            // The first frame of the new pose at once, so the knock-out's reset never reaches a frame.
+            ModOptions.Fill(poseSettings);
+            ReactionBody.ApplyPose(r, r.Pose.Step(now, r.State.Until - now, creature.GetAnimatorHeightRatio(), ReactionBody.ReadInjured(creature), poseSettings));
+            ReactionBody.StepHands(r, PoseRules.HandsTo(kind), wanted: true, now, 0f, ModOptions.Fill(zoneSettings), atStart: true);
             ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + kind + " start" + cause
                 + (before != ReactionKind.None ? " (was " + before + ")" : string.Empty)
                 + " | " + F(r.State.Until - now) + " s | weapons " + (drops ? "dropped" : "kept")
                 + (kind == ReactionKind.Down ? " | fall " + ModOptions.FallStyle : string.Empty)
-                + (r.RestHeight < 0.99f ? " | he was at height " + F2(r.RestHeight) + " and returns there" : string.Empty));
+                + (r.Pose.StartHeight < 0.99f ? " | from height " + F2(r.Pose.StartHeight) : string.Empty)
+                + (r.Pose.Height.Rest < 0.99f ? " | he was at height " + F2(r.Pose.Height.Rest) + " and returns there" : string.Empty));
         }
 
         /// <summary>
@@ -267,20 +281,22 @@ namespace ThroatBalls
             }
         }
 
-        /// <summary>Normal end: everything back, the brain after the stun clip's end (as the game's stun ends).</summary>
-        private void End(Reaction r, ReactionKind kind, string why, bool atOnce = false)
+        /// <summary>
+        /// The reaction is over: the brain comes back (after the stun clip's end for the throat, as the game's stun ends;
+        /// at once when hit again), and the body lets go from the next frame on (<see cref="BodyPose.LetGo"/>, the hands
+        /// move off): at a normal end the curves are back already, an early end eases back instead of jumping.
+        /// </summary>
+        private void End(Reaction r, ReactionKind kind, string why, float now, bool interrupted)
         {
             var creature = r.Creature;
-            ReactionBody.ClearHands(r);
-            ReactionBody.RestoreHeight(r);
-            ReactionBody.SetInjured(r, false);
+            r.Pose.LetGo(now, PoseRules.LetGoTime(kind, poseSettings));
             ReactionBody.ReleaseHold(r, this);
-            if (atOnce)
+            if (interrupted)
             {
                 // The choke stops with the reaction; at a normal end the last sound rings out.
                 SoundBank.Release(r);
             }
-            if (r.PlayedClip && atOnce)
+            if (r.PlayedClip && interrupted)
             {
                 // Hit again: no stun end clip, he is back in the fight now.
                 creature.StopAnimation(interrupt: true);
@@ -311,18 +327,18 @@ namespace ThroatBalls
         }
 
         /// <summary>
-        /// Death, despawn or unload: undo at once, no clip end. The brain is only woken for a living NPC (unload):
-        /// on death and despawn the game's Brain.Stop already clears the unconscious flag and stops the brain, and
-        /// waking it would start the modules of a dead body again (a pooled NPC gets a fresh brain on reuse).
+        /// Death, despawn or unload: undo at once, no clip end, no easing (the body is gone, dead, or the mod's code stops
+        /// running). The brain is only woken for a living NPC (unload): on death and despawn the game's Brain.Stop already
+        /// clears the unconscious flag and stops the brain, and waking it would start the modules of a dead body again
+        /// (a pooled NPC gets a fresh brain on reuse).
         /// </summary>
         private void Undo(Reaction r, string why, bool wake)
         {
             var creature = r.Creature;
             if (creature != null)
             {
-                ReactionBody.ClearHands(r);
-                ReactionBody.RestoreHeight(r);
-                ReactionBody.SetInjured(r, false);
+                ReactionBody.ClearHandsAtOnce(r);
+                ReactionBody.ApplyPose(r, r.Pose.Restore(creature.GetAnimatorHeightRatio(), ReactionBody.ReadInjured(creature)));
                 ReactionBody.ReleaseHold(r, this);
                 if (wake && !creature.isKilled)
                 {

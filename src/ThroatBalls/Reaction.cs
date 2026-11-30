@@ -10,11 +10,21 @@ namespace ThroatBalls
         public Reaction(Creature creature)
         {
             Creature = creature;
+            Left = new HandSlot(Side.Left);
+            Right = new HandSlot(Side.Right);
         }
 
         public Creature Creature { get; }
 
         public ReactionState State = ReactionState.Idle;
+
+        /// <summary>The animator's Height and Injured over the reaction and while he lets go after it (pure, unit-tested).</summary>
+        public readonly BodyPose Pose = new BodyPose();
+
+        /// <summary>The hands on the hurt spot (IK anchors, weights).</summary>
+        public readonly HandSlot Left;
+
+        public readonly HandSlot Right;
 
         /// <summary>This mod turned the brain off (it was on), so this mod turns it back on.</summary>
         public bool BrainOff;
@@ -28,26 +38,9 @@ namespace ThroatBalls
         /// <summary>The game's stun clip runs (throat).</summary>
         public bool PlayedClip;
 
-        public bool HeightSet;
-
-        /// <summary>The animator height last set (1 = standing), and the one this reaction started from (<see cref="PoseRules.BodyHeight"/>).</summary>
-        public float Height = 1f;
-
-        public float StartHeight = 1f;
-
-        /// <summary>The height he had before the mod touched it; he returns there (1 standing, lower when something else holds him down).</summary>
-        public float RestHeight = 1f;
-
-        /// <summary>Something else set the height during this reaction: the mod no longer writes it.</summary>
-        public bool HeightLost;
-        public bool InjuredSet;
-
         /// <summary>Ragdoll fall: knocked down and held there (no-stand-up hold).</summary>
         public bool KnockedDown;
 
-        public BodyTarget HandsAt;
-        public GameObject LeftAnchor;
-        public GameObject RightAnchor;
         public float LastGroanAt;
 
         /// <summary>Throat sounds played in this reaction (the first at the hit) and the last one's length (<see cref="PoseRules.ChokeDue"/>).</summary>
@@ -67,11 +60,48 @@ namespace ThroatBalls
         /// <summary>Set when the reaction ended; the delayed wake-up only runs for this one.</summary>
         public int Generation;
 
+        /// <summary>The body part the hands could not reach was already named in the log for this reaction.</summary>
+        public bool HandsMissingLogged;
+
         /// <summary>Last frame's values for Pose Trace and the jump check (<see cref="PoseTracer"/>).</summary>
         public PoseSample LastSample;
 
-        /// <summary>Nothing of the body is held any more (the end gives everything back at once).</summary>
-        public bool BodySettled => !HeightSet && !InjuredSet && LeftAnchor == null && RightAnchor == null;
+        /// <summary>Nothing of the body is held any more: Height and Injured at rest or someone else's, no hand on an anchor.</summary>
+        public bool BodySettled => Pose.Settled && Left.Anchor == null && Right.Anchor == null;
+    }
+
+    /// <summary>One hand of a reaction: its IK anchor on the hurt spot and how far the hand follows it.</summary>
+    internal sealed class HandSlot
+    {
+        public HandSlot(Side side)
+        {
+            Side = side;
+        }
+
+        public Side Side { get; }
+
+        /// <summary>The IK target the mod made; parented to the neck or the hips.</summary>
+        public GameObject Anchor;
+
+        /// <summary>IK position weight, 0 to 1 (<see cref="HandRules.NextWeight"/>).</summary>
+        public float Weight;
+
+        /// <summary>The spot the anchor goes to.</summary>
+        public BodyTarget At;
+
+        /// <summary>Travel between the spots, in the anchor's parent: from, to, and when it started.</summary>
+        public Vector3 From;
+
+        public Vector3 To;
+
+        public float MovedAt;
+
+        public void Reset()
+        {
+            Anchor = null;
+            Weight = 0f;
+            At = BodyTarget.None;
+        }
     }
 
     /// <summary>What the trace saw last frame (no allocation per frame).</summary>

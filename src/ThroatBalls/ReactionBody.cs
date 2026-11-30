@@ -113,100 +113,185 @@ namespace ThroatBalls
             }
         }
 
-        /// <summary>Puts the free hands on the spot; a hand that still holds something stays in the animation.</summary>
-        public static void SetHands(Reaction r, BodyTarget target, LowBlowSettings zones)
+        /// <summary>
+        /// Both hands, one frame (<see cref="HandRules"/>): a free hand gets an anchor on the spot and moves onto it over
+        /// the reach time, an anchor travels to the other spot, at the end the hand moves off and then the anchor goes.
+        /// A hand whose IK target someone else set since (the player holds the wrist) is left to them; it comes back
+        /// when its IK is free again and he still reacts. <paramref name="atStart"/>: the reaction starts now, when a
+        /// free hand may take over what the stopped brain left on its IK (the defense's weapon anchor).
+        /// </summary>
+        public static void StepHands(Reaction r, BodyTarget target, bool wanted, float now, float dt, LowBlowSettings zones, bool atStart)
         {
-            if (r.HandsAt == target)
-            {
-                return;
-            }
-            ClearHands(r);
+            var ik = r.Creature.ragdoll != null ? r.Creature.ragdoll.ik : null;
+            StepHand(r, r.Left, ik, target, wanted, now, dt, zones, atStart);
+            StepHand(r, r.Right, ik, target, wanted, now, dt, zones, atStart);
+        }
+
+        private static void StepHand(Reaction r, HandSlot slot, IkController ik, BodyTarget target, bool wanted, float now, float dt, LowBlowSettings zones, bool atStart)
+        {
             var creature = r.Creature;
-            var ik = creature.ragdoll != null ? creature.ragdoll.ik : null;
-            var part = target == BodyTarget.Throat ? GameAdapters.NeckOf(creature) : GameAdapters.HipsOf(creature);
-            if (target == BodyTarget.None || ik == null || part == null)
+            var current = ik != null ? TargetOf(ik, slot.Side) : null;
+            var hasAnchor = slot.Anchor != null;
+            var anchorIsTarget = hasAnchor && current == slot.Anchor.transform;
+            // A hand that holds something, or that the player holds, moves off the spot (its IK still the mod's).
+            var free = ik != null && HandIsFree(creature, slot.Side);
+            wanted = wanted && free;
+            var weight = HandRules.NextWeight(slot.Weight, wanted, dt);
+            var canPlace = free && target != BodyTarget.None && (current == null || (atStart && !creature.ragdoll.isTkGrabbed));
+            switch (HandRules.Decide(hasAnchor, anchorIsTarget, wanted, weight, canPlace))
             {
-                if (target != BodyTarget.None)
+                case HandStep.Place:
+                    Place(r, slot, ik, target, now, zones);
+                    break;
+                case HandStep.Hold:
+                    if (wanted && target != BodyTarget.None && target != slot.At)
+                    {
+                        MoveTo(r, slot, target, now, zones);
+                    }
+                    slot.Anchor.transform.localPosition = Vector3.Lerp(slot.From, slot.To, HandRules.Travel(now - slot.MovedAt));
+                    slot.Weight = weight;
+                    ik.SetHandWeight(slot.Side, weight, 0f);
+                    break;
+                case HandStep.Clear:
+                    ik.SetHandAnchor(slot.Side, null);
+                    DestroyAnchor(slot);
+                    break;
+                case HandStep.Yield:
+                    ModLog.Verbose("HANDS | " + GameAdapters.Label(creature) + " | " + SideName(slot.Side) + " hand taken by something else ("
+                        + (current != null ? current.name : "none") + "), left to it");
+                    DestroyAnchor(slot);
+                    break;
+            }
+        }
+
+        private static void Place(Reaction r, HandSlot slot, IkController ik, BodyTarget target, float now, LowBlowSettings zones)
+        {
+            var creature = r.Creature;
+            var part = PartFor(creature, target);
+            if (part == null)
+            {
+                if (!r.HandsMissingLogged)
                 {
-                    ModLog.Verbose("HANDS | " + GameAdapters.Label(creature) + " | no " + (ik == null ? "IK" : "body part") + ", hands stay");
+                    r.HandsMissingLogged = true;
+                    ModLog.Verbose("HANDS | " + GameAdapters.Label(creature) + " | no body part for the " + Name(target) + ", hands stay");
                 }
                 return;
             }
-            var forward = GameAdapters.ToVec3(creature.transform.forward);
-            var center = target == BodyTarget.Throat
-                ? LowBlowZones.ThroatCenter(GameAdapters.ToVec3(part.transform.position), forward, zones)
-                : LowBlowZones.GroinCenter(GameAdapters.ToVec3(part.transform.position), forward, zones);
-            r.LeftAnchor = PlaceHand(creature, ik, part, Side.Left, target, center);
-            r.RightAnchor = PlaceHand(creature, ik, part, Side.Right, target, center);
-            r.HandsAt = target;
-            ModLog.Verbose("HANDS | " + GameAdapters.Label(creature) + " | to the " + target.ToString().ToLowerInvariant()
-                + " | left " + (r.LeftAnchor != null ? "yes" : "holds something") + ", right " + (r.RightAnchor != null ? "yes" : "holds something"));
+            var anchor = new GameObject("ThroatBalls.Hand." + slot.Side);
+            anchor.transform.SetPositionAndRotation(SpotFor(creature, part, target, slot.Side, zones), creature.transform.rotation);
+            anchor.transform.SetParent(part.transform, worldPositionStays: true);
+            ik.SetHandAnchor(slot.Side, anchor.transform);
+            // Position only (the arm solver turns the wrist itself), and from 0: SetHandAnchor applies weight 1 at once,
+            // this frame's IK has not run yet, so the hand moves onto the spot over the reach time instead of jumping.
+            ik.SetHandWeight(slot.Side, 0f, 0f);
+            slot.Anchor = anchor;
+            slot.Weight = 0f;
+            slot.At = target;
+            slot.From = anchor.transform.localPosition;
+            slot.To = slot.From;
+            slot.MovedAt = now;
+            ModLog.Verbose("HANDS | " + GameAdapters.Label(creature) + " | " + SideName(slot.Side) + " hand to the " + Name(target));
         }
 
-        private static GameObject PlaceHand(Creature creature, IkController ik, RagdollPart part, Side side, BodyTarget target, Vec3 center)
+        /// <summary>The other spot: the anchor moves there over the reach time, from where the hand is now.</summary>
+        private static void MoveTo(Reaction r, HandSlot slot, BodyTarget target, float now, LowBlowSettings zones)
+        {
+            var creature = r.Creature;
+            var part = PartFor(creature, target);
+            if (part == null)
+            {
+                return;
+            }
+            var anchor = slot.Anchor.transform;
+            anchor.SetParent(part.transform, worldPositionStays: true);
+            slot.From = anchor.localPosition;
+            slot.To = part.transform.InverseTransformPoint(SpotFor(creature, part, target, slot.Side, zones));
+            slot.MovedAt = now;
+            ModLog.Verbose("HANDS | " + GameAdapters.Label(creature) + " | " + SideName(slot.Side) + " hand from the " + Name(slot.At) + " to the " + Name(target));
+            slot.At = target;
+        }
+
+        /// <summary>At once (death, despawn, the mod unloaded): the anchors go, an IK target only while it is still the mod's.</summary>
+        public static void ClearHandsAtOnce(Reaction r)
+        {
+            var ik = r.Creature != null && r.Creature.ragdoll != null ? r.Creature.ragdoll.ik : null;
+            ClearAtOnce(ik, r.Left);
+            ClearAtOnce(ik, r.Right);
+        }
+
+        private static void ClearAtOnce(IkController ik, HandSlot slot)
+        {
+            if (slot.Anchor == null)
+            {
+                slot.Reset();
+                return;
+            }
+            if (ik != null && TargetOf(ik, slot.Side) == slot.Anchor.transform)
+            {
+                ik.SetHandAnchor(slot.Side, null);
+            }
+            DestroyAnchor(slot);
+        }
+
+        private static void DestroyAnchor(HandSlot slot)
+        {
+            if (slot.Anchor != null)
+            {
+                Object.Destroy(slot.Anchor);
+            }
+            slot.Reset();
+        }
+
+        private static Transform TargetOf(IkController ik, Side side) => side == Side.Left ? ik.handLeftTarget : ik.handRightTarget;
+
+        /// <summary>The hand holds nothing and the player does not hold that hand or arm.</summary>
+        private static bool HandIsFree(Creature creature, Side side)
         {
             var hand = creature.GetHand(side);
             if (hand == null || hand.grabbedHandle != null)
             {
-                return null;
+                return false;
             }
+            var parts = creature.ragdoll.parts;
+            var arm = side == Side.Left ? RagdollPart.Type.LeftArm | RagdollPart.Type.LeftHand : RagdollPart.Type.RightArm | RagdollPart.Type.RightHand;
+            for (var i = 0; i < parts.Count; i++)
+            {
+                if (parts[i] != null && parts[i].isGrabbed && (parts[i].type & arm) != 0)
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static RagdollPart PartFor(Creature creature, BodyTarget target)
+        {
+            switch (target)
+            {
+                case BodyTarget.Throat:
+                    return GameAdapters.NeckOf(creature);
+                case BodyTarget.Groin:
+                    return GameAdapters.HipsOf(creature);
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>Where a hand rests: the zone's center plus the hand's offset (<see cref="PoseRules.HandOffset"/>) in his own directions.</summary>
+        private static Vector3 SpotFor(Creature creature, RagdollPart part, BodyTarget target, Side side, LowBlowSettings zones)
+        {
+            var forward = GameAdapters.ToVec3(creature.transform.forward);
+            var center = target == BodyTarget.Throat
+                ? LowBlowZones.ThroatCenter(GameAdapters.ToVec3(part.transform.position), forward, zones)
+                : LowBlowZones.GroinCenter(GameAdapters.ToVec3(part.transform.position), forward, zones);
             var offset = PoseRules.HandOffset(target, side == Side.Left);
             var body = creature.transform;
-            var position = GameAdapters.ToVector3(center) + body.right * offset.X + body.up * offset.Y + body.forward * offset.Z;
-            var anchor = new GameObject("ThroatBalls.Hand." + side);
-            anchor.transform.SetPositionAndRotation(position, body.rotation);
-            anchor.transform.SetParent(part.transform, worldPositionStays: true);
-            ik.SetHandAnchor(side, anchor.transform);
-            // Position only: the arm solver turns the wrist itself (which hand axis is the palm is not known offline).
-            ik.SetHandWeight(side, 1f, 0f);
-            return anchor;
+            return GameAdapters.ToVector3(center) + body.right * offset.X + body.up * offset.Y + body.forward * offset.Z;
         }
 
-        public static void ClearHands(Reaction r)
-        {
-            var ik = r.Creature != null && r.Creature.ragdoll != null ? r.Creature.ragdoll.ik : null;
-            r.LeftAnchor = Release(ik, Side.Left, r.LeftAnchor);
-            r.RightAnchor = Release(ik, Side.Right, r.RightAnchor);
-            r.HandsAt = BodyTarget.None;
-        }
+        private static string SideName(Side side) => side == Side.Left ? "left" : "right";
 
-        private static GameObject Release(IkController ik, Side side, GameObject anchor)
-        {
-            if (anchor == null)
-            {
-                return null;
-            }
-            if (ik != null)
-            {
-                ik.SetHandAnchor(side, null);
-            }
-            Object.Destroy(anchor);
-            return null;
-        }
-
-        public static void SetHeight(Reaction r, float height)
-        {
-            r.Creature.SetAnimatorHeightRatio(height);
-            r.HeightSet = PoseRules.HoldsHeight(height, r.RestHeight);
-            r.Height = height;
-        }
-
-        /// <summary>The mod holds the height, but it no longer reads what the mod wrote: something else set it (<see cref="PoseRules.HeightIsOurs"/>).</summary>
-        public static bool HeightTakenOver(Reaction r)
-        {
-            return r.HeightSet && !PoseRules.HeightIsOurs(r.Height, r.Creature.GetAnimatorHeightRatio());
-        }
-
-        /// <summary>Back to where he was, if the mod still holds the height; a height something else took over stays as it is.</summary>
-        public static void RestoreHeight(Reaction r)
-        {
-            if (r.HeightSet && !HeightTakenOver(r))
-            {
-                r.Creature.SetAnimatorHeightRatio(r.RestHeight);
-                r.Height = r.RestHeight;
-            }
-            r.HeightSet = false;
-        }
+        private static string Name(BodyTarget target) => target.ToString().ToLowerInvariant();
 
         /// <summary>The animator's Injured float (the curled-up lying pose).</summary>
         public static float ReadInjured(Creature creature)
@@ -214,12 +299,28 @@ namespace ThroatBalls
             return creature.animator != null ? creature.animator.GetFloat(Brain.hashInjured) : 0f;
         }
 
-        public static void SetInjured(Reaction r, bool injured)
+        /// <summary>Writes what the pose wants this frame (<see cref="BodyPose"/>); a value something else took is named in the log once.</summary>
+        public static void ApplyPose(Reaction r, PoseFrame frame)
         {
-            if (injured || r.InjuredSet)
+            var creature = r.Creature;
+            if (frame.HeightAction == ShareAction.Write)
             {
-                r.Creature.animator.SetFloat(Brain.hashInjured, injured ? 1f : 0f);
-                r.InjuredSet = injured;
+                creature.SetAnimatorHeightRatio(frame.Height);
+            }
+            else if (frame.HeightAction == ShareAction.TakenOver)
+            {
+                // The Achilles mod's crawl, a grab, the ragdoll: the height is theirs now.
+                ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | height set by something else ("
+                    + creature.GetAnimatorHeightRatio().ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "), left alone");
+            }
+            if (frame.InjuredAction == ShareAction.Write && creature.animator != null)
+            {
+                creature.animator.SetFloat(Brain.hashInjured, frame.Injured);
+            }
+            else if (frame.InjuredAction == ShareAction.TakenOver)
+            {
+                ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | Injured set by something else ("
+                    + ReadInjured(creature).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "), left alone");
             }
         }
 

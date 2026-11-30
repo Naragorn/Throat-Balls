@@ -72,6 +72,7 @@ Open the book, go to **Mods**, pick **Throat Balls**. Changes apply at once.
 |---|---|---|
 | Debug Logging | off | Writes every hit to the game log, for bug reports |
 | Show Zones | off | Shows the throat and groin spots as colored balls, to adjust them |
+| Pose Trace | off | Writes his pose to the game log every frame while he reacts, to hunt down flicker. Makes the log large |
 
 **Advanced**
 
@@ -120,5 +121,7 @@ You can add your own sounds:
 - Mods that change how enemies react to wounds (for example Realistic Deaths) may react to the same hit. Not tested together yet.
 
 ## Known limits
+
+- If you grab a man's arm while he reacts, your grab takes that hand. It goes back to the spot when you let go. Anything else that moves his body (your grab, a fall, another mod) takes over the same way.
 
 - Tested in the game once (throat and groin hits). The spots, the bend and the fall are first guesses: turn on Show Zones to see the spots.

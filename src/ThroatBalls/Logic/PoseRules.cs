@@ -56,13 +56,15 @@ namespace ThroatBalls.Logic
         {
             if (kind != ReactionKind.Groin && kind != ReactionKind.Down)
             {
-                return restHeight;
+                // The throat stands: from where he is (bent over from the groin, a duck) back up in a reflex, never in
+                // one frame (v0.7.1 jumped from the bend to standing in the next frame).
+                return Lerp(startHeight, restHeight, elapsed / BendTime);
             }
             var crouch = Math.Min(settings.GroinCrouchHeight, restHeight);
-            // From where he is: a man already bent over (groin, then throat) must not straighten up first.
+            // From where he is: a man already lower than the bend (bent over, ducking, crawling) never rises into it.
             var bend = Math.Min(startHeight, crouch);
             var down = Lerp(startHeight, bend, elapsed / BendTime);
-            var low = crouch;
+            var low = bend;
             if (kind == ReactionKind.Down)
             {
                 if (settings.FallStyle == FallStyle.Ragdoll)
@@ -70,24 +72,50 @@ namespace ThroatBalls.Logic
                     // The ragdoll takes over at the end of the fall; the game stands it up at normal height.
                     return IsDown(kind, elapsed, settings) ? restHeight : down;
                 }
-                low = Math.Min(settings.LyingHeight, restHeight);
+                low = Math.Min(settings.LyingHeight, bend);
                 if (elapsed > BendTime)
                 {
-                    down = Lerp(bend, Math.Min(bend, low), settings.FallTime > 0f ? (elapsed - BendTime) / settings.FallTime : 1f);
+                    down = Lerp(bend, low, settings.FallTime > 0f ? (elapsed - BendTime) / settings.FallTime : 1f);
                 }
             }
-            var up = settings.GetUpTime > 0f ? Lerp(restHeight, low, remaining / settings.GetUpTime) : (remaining > 0f ? low : restHeight);
+            // A reaction shorter than Get Up Time gets up over the time it has: the rise never starts above him.
+            var getUp = GetUpWithin(elapsed, remaining, settings);
+            var up = getUp > 0f ? Lerp(restHeight, low, remaining / getUp) : (remaining > 0f ? low : restHeight);
             return Math.Min(restHeight, Math.Max(down, up));
         }
 
-        /// <summary>
-        /// The animator height still reads what the mod wrote last. If not, something else set it since (the Achilles
-        /// mod's crawl, a grab, the ragdoll): the mod lets go of it and does not write it back.
-        /// </summary>
-        public static bool HeightIsOurs(float lastWritten, float read) => Math.Abs(lastWritten - read) < 0.01f;
+        /// <summary>Get Up Time, or the whole reaction (<paramref name="elapsed"/> + <paramref name="remaining"/>) when that is shorter.</summary>
+        private static float GetUpWithin(float elapsed, float remaining, PoseSettings settings)
+        {
+            return Math.Min(settings.GetUpTime, Math.Max(0f, elapsed) + Math.Max(0f, remaining));
+        }
 
-        /// <summary>The mod holds him below where he was, so it has to bring him back there at the end.</summary>
-        public static bool HoldsHeight(float height, float restHeight) => height < restHeight - 0.005f;
+        /// <summary>
+        /// How far he is curled up (0 to 1) in the Curl Up fall: the game's injured lying pose (the animator's Injured)
+        /// comes in over the fall, after the bend, and goes over the get-up time at the end, in step with the height.
+        /// v0.7.1 switched it on at the end of the bend and off at the end, each in one frame. Ragdoll and the other
+        /// reactions: 0.
+        /// </summary>
+        public static float Curl(ReactionKind kind, float elapsed, float remaining, PoseSettings settings)
+        {
+            if (kind != ReactionKind.Down || settings.FallStyle != FallStyle.CurlUp)
+            {
+                return 0f;
+            }
+            var falling = settings.FallTime > 0f ? Clamp01((elapsed - BendTime) / settings.FallTime) : (elapsed > BendTime ? 1f : 0f);
+            var getUp = GetUpWithin(elapsed, remaining, settings);
+            var rising = getUp > 0f ? Clamp01(remaining / getUp) : (remaining > 0f ? 1f : 0f);
+            return Math.Min(falling, rising);
+        }
+
+        /// <summary>
+        /// How long letting go takes after a reaction ended before its curve was back (hit again, the mod turned off): a
+        /// man on the ground gets up over Get Up Time, otherwise he straightens up in a reflex.
+        /// </summary>
+        public static float LetGoTime(ReactionKind kind, PoseSettings settings) => kind == ReactionKind.Down ? settings.GetUpTime : BendTime;
+
+        /// <summary>From <paramref name="from"/> to <paramref name="to"/> over <paramref name="duration"/> seconds; at once when it has none.</summary>
+        public static float Ease(float from, float to, float elapsed, float duration) => duration > 0f ? Lerp(from, to, elapsed / duration) : to;
 
         /// <summary>The combo's NPC is on the ground from the end of the bend and the fall.</summary>
         public static bool IsDown(ReactionKind kind, float elapsed, PoseSettings settings)
@@ -207,8 +235,9 @@ namespace ThroatBalls.Logic
 
         private static float Lerp(float from, float to, float t)
         {
-            var clamped = t < 0f ? 0f : (t > 1f ? 1f : t);
-            return from + (to - from) * clamped;
+            return from + (to - from) * Clamp01(t);
         }
+
+        private static float Clamp01(float t) => t < 0f ? 0f : (t > 1f ? 1f : t);
     }
 }
