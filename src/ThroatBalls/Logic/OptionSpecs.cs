@@ -22,9 +22,6 @@ namespace ThroatBalls.Logic
         public static readonly FloatOptionSpec ChokeRepeats =
             new FloatOptionSpec("Choke Repeats", 0f, 5f, 1f, 2f, OptionUnit.Plain);
 
-        public static readonly FloatOptionSpec HeavyPunchSpeed =
-            new FloatOptionSpec("Heavy Punch Speed", 0f, 10f, 0.5f, 4.5f, OptionUnit.MetersPerSecond);
-
         public static readonly FloatOptionSpec MaxHitAngle =
             new FloatOptionSpec("Max Hit Angle", 30f, 180f, 5f, 100f, OptionUnit.Degrees);
 
@@ -94,7 +91,6 @@ namespace ThroatBalls.Logic
         public static readonly IReadOnlyList<FloatOptionSpec> All = new[]
         {
             MinHitSpeed,
-            HeavyPunchSpeed,
             ChokeRepeats,
             MaxHitAngle,
             ThroatZoneSize,

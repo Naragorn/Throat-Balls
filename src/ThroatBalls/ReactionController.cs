@@ -277,7 +277,7 @@ namespace ThroatBalls
             }
             if (Sounds != null && GameSounds.PunchDue(kind, repeat, ModOptions.PunchSound))
             {
-                Sounds.PlayPunch(r, GameSounds.HeavyPunch(r.HitSpeed, ModOptions.HeavyPunchSpeed));
+                Sounds.PlayPunch(r);
             }
         }
 

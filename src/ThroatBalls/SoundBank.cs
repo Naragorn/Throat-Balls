@@ -132,13 +132,12 @@ namespace ThroatBalls
         }
 
         /// <summary>
-        /// One of the game's punch clips (<see cref="GameSounds.Punch"/>) of the hit's weight, never the same twice in a
-        /// row, from the NPC's head through the game's Effect mixer (where the game's own hit sounds play), as loud as the
+        /// The game's punch clip (<see cref="GameSounds.Punch"/>), from the NPC's head through the game's Effect mixer (where the game's own hit sounds play), as loud as the
         /// game's own punch at its loudest. Its own audio source, so the choke on the voice source plays on at the same time.
         /// </summary>
-        public void PlayPunch(Reaction r, bool heavy)
+        public void PlayPunch(Reaction r)
         {
-            var index = GameSounds.Pick(GameSounds.PunchChoices(punchLoaded, heavy), -1, lastPunch, dice.NextDouble());
+            var index = GameSounds.Pick(punchLoaded, -1, lastPunch, dice.NextDouble());
             var player = index >= 0 ? SourceOf(r, ref r.Punch, "ThroatBalls.Punch", AudioMixerName.Effect) : null;
             if (player == null)
             {
@@ -149,7 +148,7 @@ namespace ThroatBalls
             var clip = punch[index];
             player.PlayOneShot(clip, GameSounds.PunchVolume);
             ModLog.Verbose("SOUND | " + GameAdapters.Label(r.Creature) + " | game punch '" + clip.name + "' ("
-                + clip.length.ToString("0.0", CultureInfo.InvariantCulture) + " s) | " + (heavy ? "heavy" : "light") + ", hit "
+                + clip.length.ToString("0.0", CultureInfo.InvariantCulture) + " s) | hit "
                 + r.HitSpeed.ToString("0.0", CultureInfo.InvariantCulture) + " m/s");
         }
 

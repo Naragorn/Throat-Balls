@@ -108,16 +108,10 @@ namespace ThroatBalls
         [ModOptionOrder(3)]
         public static ThroatSound ThroatSound = ThroatSound.Random;
 
-        [ModOption("Punch Sound", "Adds one of the game's punch sounds to his first choke. The game plays its own hit sound as well.")]
+        [ModOption("Punch Sound", "Adds the game's strong punch sound to his first choke. The game plays its own hit sound as well.")]
         [ModOptionCategory(ThroatCategory, 1)]
         [ModOptionOrder(4)]
         public static bool PunchSound = true;
-
-        [ModOption("Heavy Punch Speed", "From this hit speed on, the punch sounds heavy. Slower hits get a light one.", nameof(HeavyPunchSpeedValues))]
-        [ModOptionCategory(AdvancedCategory, 10)]
-        [ModOptionOrder(1)]
-        [ModOptionSlider]
-        public static float HeavyPunchSpeed = OptionSpecs.HeavyPunchSpeed.Default;
 
         [ModOption("Choke Repeats", "How many more times he chokes after the first. He holds his throat until the last one ends.", nameof(ChokeRepeatsValues))]
         [ModOptionCategory(ThroatCategory, 1)]
@@ -328,7 +322,6 @@ namespace ThroatBalls
         }
 
         public static ModOptionParameter[] MinHitSpeedValues() => ToParameters(OptionSpecs.MinHitSpeed);
-        public static ModOptionParameter[] HeavyPunchSpeedValues() => ToParameters(OptionSpecs.HeavyPunchSpeed);
 
         public static ModOptionParameter[] ChokeRepeatsValues() => ToParameters(OptionSpecs.ChokeRepeats);
 
