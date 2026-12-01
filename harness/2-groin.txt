@@ -24,9 +24,9 @@ mark
 hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
 expect-log [ThroatBalls] LOW BLOW
 expect-log | Groin start
-# The punch at the hit, then (Groin Sound Delay 1 s) the shipped "ooh" once (Groin Sound Ooh, v0.8.0: the chosen file
-# before the harness's groin-test.wav); the repeats stay the game's heavy breathing (Groan Interval 3 s).
-expect-log | game punch 'Punch1'
+# The game's own hit sound at the hit (no punch of the mod), then (Groin Sound Delay 1 s) the shipped "ooh" once (Groin
+# Sound Ooh, v0.8.0: the chosen file before the harness's groin-test.wav); the repeats stay the game's heavy breathing.
+expect-no-log | game punch
 expect-no-log | own Groin
 await-log 2 | own Groin 'groin-ooh.wav'
 wait 0.2
@@ -46,7 +46,7 @@ record-start groin-down fps=30 width=960 height=540 views=npc distance=2 rise=1.
 mark
 hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
 expect-log | Down start (groin
-expect-log | game punch 'Punch1'
+expect-no-log | game punch
 await-log 2 | own Groin 'groin-ooh.wav'
 wait 1.5
 screenshot groin-down of=npc distance=2 height=1.0 angle=60

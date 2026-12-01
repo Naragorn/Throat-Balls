@@ -87,12 +87,13 @@ namespace ThroatBalls.Logic
         private static readonly IReadOnlyList<GameClip> NoClips = new GameClip[0];
 
         /// <summary>
-        /// A punch comes with the first sound of a throat or groin hit while Punch Sound is on (the groin's since
-        /// 2026-12-01: the punch first, his "ooh" a second later). The repeats have none: nobody hit him again.
+        /// A punch comes with the first choke of a throat reaction while Punch Sound is on. The repeats have none: he
+        /// chokes again, nobody hit him. The groin keeps the game's own hit sound, light or heavy by the hit (Nadi,
+        /// 2026-12-01: "so wie das game machen würde ... aber danach unseren damage hurt ooh").
         /// </summary>
         public static bool PunchDue(ReactionKind kind, bool repeat, bool punchOn)
         {
-            return punchOn && !repeat && (kind == ReactionKind.Throat || kind == ReactionKind.Groin || kind == ReactionKind.Down);
+            return punchOn && !repeat && kind == ReactionKind.Throat;
         }
 
         public static IReadOnlyList<GameClip> For(SoundSlot slot)

@@ -14,7 +14,8 @@ namespace ThroatBalls.Logic
     }
 
     /// <summary>
-    /// The groin's "ow" (Nadi, 2026-12-01): the punch at the hit, the sound a second later, "wie im slap stick TV". Both
+    /// The groin's "ow" (Nadi, 2026-12-01): the game's own hit sound at the hit (light or heavy, as the game picks it), the
+    /// "ooh" a second later, "wie im slap stick TV". Both
     /// files ship in the mod's Sounds folder (groin-ooh.wav, groin-owww.wav, the slam at the start of the OWWW cut off);
     /// the player's own groin*.wav files play when the chosen one is missing.
     /// </summary>
@@ -46,7 +47,7 @@ namespace ThroatBalls.Logic
             return OwnSounds.Pick(names.Count, last, roll);
         }
 
-        /// <summary>The first sound of a groin hit (and of the fall it can lead to) waits Groin Sound Delay after the punch.</summary>
+        /// <summary>The first sound of a groin hit (and of the fall it can lead to) waits Groin Sound Delay after the hit.</summary>
         public static bool Waits(ReactionKind kind, bool repeat) => !repeat && (kind == ReactionKind.Groin || kind == ReactionKind.Down);
 
         /// <summary>A waiting sound (<paramref name="at"/> &gt;= 0) plays from its time on.</summary>

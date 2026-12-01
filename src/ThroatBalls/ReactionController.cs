@@ -208,7 +208,7 @@ namespace ThroatBalls
             }
             if (r.VoiceAt >= 0f)
             {
-                // The groin's first sound waits after the punch; the groans start from it.
+                // The groin's first sound waits after the hit; the groans start from it.
                 if (GroinSoundRules.Due(r.VoiceAt, now))
                 {
                     r.VoiceAt = -1f;
@@ -276,9 +276,9 @@ namespace ThroatBalls
         }
 
         /// <summary>
-        /// A reaction's sound. The first one of a throat or groin hit lands with the game's punch
-        /// (<see cref="GameSounds.PunchDue"/>); the groin's own sound then waits Groin Sound Delay (Nadi, 2026-12-01:
-        /// "zuerst der punch ... und dann nach 1s dieser sound wie im slap stick TV"), played from <see cref="Hold"/>.
+        /// A reaction's sound. The first choke lands with the strong punch (<see cref="GameSounds.PunchDue"/>). The groin's
+        /// first sound waits Groin Sound Delay after the hit, whose own sound the game plays (Nadi, 2026-12-01: "nach 1s
+        /// dieser sound wie im slap stick TV", "heavy und soft je nach stärke"), and is played from <see cref="Hold"/>.
         /// </summary>
         private void Voice(Reaction r, ReactionKind kind, bool repeat, float now)
         {

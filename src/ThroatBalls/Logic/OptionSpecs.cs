@@ -22,7 +22,7 @@ namespace ThroatBalls.Logic
         public static readonly FloatOptionSpec ChokeRepeats =
             new FloatOptionSpec("Choke Repeats", 0f, 5f, 1f, 2f, OptionUnit.Plain);
 
-        /// <summary>Seconds from the groin hit's punch to his "ooh" (Nadi, 2026-12-01: "nach 1s ... wie im slap stick TV").</summary>
+        /// <summary>Seconds from the groin hit to his "ooh" (Nadi, 2026-12-01: "nach 1s ... wie im slap stick TV").</summary>
         public static readonly FloatOptionSpec GroinSoundDelay =
             new FloatOptionSpec("Groin Sound Delay", 0f, 2f, 0.1f, 1f, OptionUnit.Seconds);
 
