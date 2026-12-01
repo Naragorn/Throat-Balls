@@ -104,7 +104,7 @@ namespace ThroatBalls
         /// Plays the slot's sound from the NPC's head: an own file or a game clip. <see cref="SoundSource.Dialog"/>:
         /// nothing was played and the caller has the voice say its own line.
         /// </summary>
-        public SoundSource Play(Reaction r, SoundSlot slot, bool ownOn, ThroatSound throatSound)
+        public SoundSource Play(Reaction r, SoundSlot slot, bool ownOn, ThroatSound throatSound, GroinSound groinSound)
         {
             var source = GameSounds.SourceFor(slot, ownOn, OwnCount(slot), GameCount(slot));
             if (source == SoundSource.Dialog)
@@ -115,7 +115,7 @@ namespace ThroatBalls
                 }
                 return source;
             }
-            var clip = source == SoundSource.Own ? PickOwn(slot) : PickGame(slot, throatSound);
+            var clip = source == SoundSource.Own ? PickOwn(slot, groinSound) : PickGame(slot, throatSound);
             var player = clip != null ? SourceOf(r) : null;
             if (player == null)
             {
@@ -209,10 +209,12 @@ namespace ThroatBalls
             }
         }
 
-        private AudioClip PickOwn(SoundSlot slot)
+        private AudioClip PickOwn(SoundSlot slot, GroinSound groinSound)
         {
             var list = own[slot];
-            var index = OwnSounds.Pick(list.Count, lastOwn[slot], dice.NextDouble());
+            var index = slot == SoundSlot.Groin
+                ? GroinSoundRules.Pick(list.ConvertAll(c => c.name), groinSound, lastOwn[slot], dice.NextDouble())
+                : OwnSounds.Pick(list.Count, lastOwn[slot], dice.NextDouble());
             lastOwn[slot] = index;
             return index >= 0 ? list[index] : null;
         }

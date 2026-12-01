@@ -43,6 +43,12 @@ namespace ThroatBalls
 
         public float LastGroanAt;
 
+        /// <summary>When the groin's first sound plays, Groin Sound Delay after the punch (<see cref="GroinSoundRules"/>); -1: none waits.</summary>
+        public float VoiceAt = -1f;
+
+        /// <summary>The reaction the waiting sound belongs to (a groin hit or the fall it led to).</summary>
+        public ReactionKind VoiceKind;
+
         /// <summary>Throat sounds played in this reaction (the first at the hit) and the last one's length (<see cref="PoseRules.ChokeDue"/>).</summary>
         public int Chokes;
 

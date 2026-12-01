@@ -65,7 +65,7 @@ namespace ThroatBalls
 
         [ModOption("Next Hit Ends Reaction", "Your next hit on him ends the reaction and he fights on. Not On The Ground: a man on the ground stays down. Never: he stays helpless until the time is up.", nameof(NextHitEndsValues))]
         [ModOptionCategory(MainCategory, 0)]
-        [ModOptionOrder(8)]
+        [ModOptionOrder(9)]
         public static NextHitEnds NextHitEnds = NextHitEnds.Always;
 
         [ModOption("Sounds", "He gags, groans and gasps.")]
@@ -73,10 +73,15 @@ namespace ThroatBalls
         [ModOptionOrder(6)]
         public static bool Sounds = true;
 
-        [ModOption("Own Sounds", "Plays the sound files in the mod's Sounds folder: throat*.wav when he chokes (the mod brings one), groin*.wav for the ow. Off, or no files: the game's sounds.")]
+        [ModOption("Own Sounds", "Plays the sound files in the mod's Sounds folder: throat*.wav when he chokes, groin*.wav for the ow (the mod brings its own). Off, or no files: the game's sounds.")]
         [ModOptionCategory(MainCategory, 0)]
         [ModOptionOrder(7)]
         public static bool PlayOwnSounds = true;
+
+        [ModOption("Punch Sound", "A hit on the throat or between the legs lands with a strong punch sound. The game plays its own hit sound as well.")]
+        [ModOptionCategory(MainCategory, 0)]
+        [ModOptionOrder(8)]
+        public static bool PunchSound = true;
 
         [ModOption("Groan Interval", "How often he groans and breathes hard after a groin hit. 0 = only once, when hit. The throat uses Choke Repeats.", nameof(GroanIntervalValues))]
         [ModOptionCategory(AdvancedCategory, 10)]
@@ -108,10 +113,6 @@ namespace ThroatBalls
         [ModOptionOrder(3)]
         public static ThroatSound ThroatSound = ThroatSound.Random;
 
-        [ModOption("Punch Sound", "Adds the game's strong punch sound to his first choke. The game plays its own hit sound as well.")]
-        [ModOptionCategory(ThroatCategory, 1)]
-        [ModOptionOrder(4)]
-        public static bool PunchSound = true;
 
         [ModOption("Choke Repeats", "How many more times he chokes after the first. He holds his throat until the last one ends.", nameof(ChokeRepeatsValues))]
         [ModOptionCategory(ThroatCategory, 1)]
@@ -160,6 +161,17 @@ namespace ThroatBalls
         [ModOptionOrder(3)]
         [ModOptionSlider]
         public static float GroinDuration = OptionSpecs.GroinDuration.Default;
+
+        [ModOption("Groin Sound", "What he cries a moment after a groin hit. Ooh: a deep, drawn-out ooh. Owww: a long, loud owww.", nameof(GroinSoundValues))]
+        [ModOptionCategory(GroinCategory, 2)]
+        [ModOptionOrder(4)]
+        public static GroinSound GroinSound = GroinSound.Ooh;
+
+        [ModOption("Groin Sound Delay", "How long after the punch he cries out, as in a slapstick show. 0 = at once.", nameof(GroinSoundDelayValues))]
+        [ModOptionCategory(AdvancedCategory, 10)]
+        [ModOptionOrder(1)]
+        [ModOptionSlider]
+        public static float GroinSoundDelay = OptionSpecs.GroinSoundDelay.Default;
 
         [ModOption("Groin Crouch Height", "How far he bends down. 1 = he stays upright.", nameof(GroinCrouchHeightValues))]
         [ModOptionCategory(AdvancedCategory, 10)]
@@ -320,6 +332,14 @@ namespace ThroatBalls
             var values = (ThroatSound[])System.Enum.GetValues(typeof(ThroatSound));
             return System.Array.ConvertAll(values, v => (ModOptionParameter)new ModOptionInt(OptionTitles.Of(v), (int)v));
         }
+
+        public static ModOptionParameter[] GroinSoundValues()
+        {
+            var values = (GroinSound[])System.Enum.GetValues(typeof(GroinSound));
+            return System.Array.ConvertAll(values, v => (ModOptionParameter)new ModOptionInt(OptionTitles.Of(v), (int)v));
+        }
+
+        public static ModOptionParameter[] GroinSoundDelayValues() => ToParameters(OptionSpecs.GroinSoundDelay);
 
         public static ModOptionParameter[] MinHitSpeedValues() => ToParameters(OptionSpecs.MinHitSpeed);
 

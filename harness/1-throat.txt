@@ -8,7 +8,6 @@ set-option ThroatBalls "Debug Logging" true
 set-option ThroatBalls "Own Sounds" true
 set-option ThroatBalls "Throat Sound" Random
 set-option ThroatBalls "Punch Sound" true
-set-option ThroatBalls "Heavy Punch Speed" 4.5
 # Two repeats after the first choke: the two throat files take turns, so both play during the first reaction.
 set-option ThroatBalls "Choke Repeats" 2
 # Chances pinned: a run must not depend on a roll.
@@ -34,9 +33,8 @@ expect-log | Throat start
 # throat-choke.wav, the harness adds throat-test.wav.
 expect-log | own Throat 'throat-
 expect-no-log | game Throat
-# Punch Sound (on by default): one of the game's punches comes with the first choke. 5 m/s is from
-# Heavy Punch Speed (4.5) on: a heavy one.
-expect-log | game punch 'SFX_punch_intens2_
+# Punch Sound (on by default): the game's strong punch (PunchStrong, Punch1) comes with the first choke.
+expect-log | game punch 'Punch1'
 expect-log | heavy, hit 5.0 m/s
 wait 0.8
 screenshot throat-hands of=npc distance=1.6 height=1.5 angle=0
@@ -78,7 +76,7 @@ mark
 hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
 expect-log | Throat start
 expect-log | game Throat 'Male_Shout-of-Pain_054'
-expect-log | game punch 'SFX_punch_intens2_
+expect-log | game punch 'Punch1'
 # The whole reaction (Throat Duration 3 s): the repeats too. The NPC before also took Sound 2 for his last repeats.
 # The repeats choke without a punch: nobody hit him again.
 mark
@@ -104,15 +102,14 @@ await-log 4 | Throat end (time up)
 expect-no-log | game Throat
 set-option ThroatBalls "Choke Repeats" 2
 
-# A lighter hit (3 m/s, under Heavy Punch Speed): a light punch.
+# A lighter hit (3 m/s): the same strong punch (one clip since v0.7.3).
 set-option ThroatBalls "Punch Sound" true
 spawn-npc HumanMale distance=1.5 angle=-80 facing=0 brain=HumanDummy
 mark
 hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=3
 expect-log | Throat start
-expect-log | game punch 'SFX_punch_intens1_
+expect-log | game punch 'Punch1'
 expect-log | light, hit 3.0 m/s
-expect-no-log | game punch 'SFX_punch_intens2_
 # Options are saved in the run's prefix: give them back for the next scenarios.
 set-option ThroatBalls "Own Sounds" true
 set-option ThroatBalls "Throat Sound" Random

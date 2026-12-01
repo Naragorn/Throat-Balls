@@ -33,6 +33,8 @@ namespace ThroatBalls.Logic
             }
         }
 
+        public static string Of(GroinSound value) => value == GroinSound.Owww ? "Owww" : "Ooh";
+
         /// <summary>The clips numbered as Nadi picked them (their places in the game's group, by name).</summary>
         public static string Of(ThroatSound value)
         {

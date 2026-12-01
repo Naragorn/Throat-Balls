@@ -33,6 +33,7 @@ Open the book, go to **Mods**, pick **Throat Balls**. Changes apply at once.
 | Drop Weapons | When They Go Down | When They Go Down, Always, Never | When he lets his weapons fall |
 | Sounds | on | | He gags, groans and gasps |
 | Own Sounds | on | | Plays the sound files in the Sounds folder: the choke that comes with the mod and your own (see below). Off: the game's sounds |
+| Punch Sound | on | | A hit on the throat or between the legs lands with a strong punch sound. The game plays its own hit sound as well |
 | Next Hit Ends Reaction | Always | Always, Not On The Ground, Never | Your next hit on him ends the reaction and he fights on. Not On The Ground: a man on the ground stays down. Never: he stays helpless until the time is up |
 
 **Throat**
@@ -43,7 +44,6 @@ Open the book, go to **Mods**, pick **Throat Balls**. Changes apply at once.
 | Throat Reaction Chance | 100 % | 0–100 % | Chance a throat hit gets to him |
 | Throat Duration | 3 s | 1–15 s | How long he holds his throat |
 | Throat Sound | Random | Random, Sound 1–4 | Which of the game's four choke sounds he makes when Own Sounds is off. Random: a different one each time |
-| Punch Sound | on | | Adds the game's strong punch sound to his first choke. The game plays its own hit sound as well |
 | Choke Repeats | 2 | 0–5 | How many more times he chokes after the first. He holds his throat until the last one ends |
 
 **Groin**
@@ -54,6 +54,7 @@ Open the book, go to **Mods**, pick **Throat Balls**. Changes apply at once.
 | Groin Reaction Chance | 100 % | 0–100 % | Chance a groin hit gets to him at all |
 | Groin Knockdown Chance | 50 % | 0–100 % | Chance a groin hit alone takes him down |
 | Groin Duration | 4 s | 1–15 s | How long he stays doubled over |
+| Groin Sound | Ooh | Ooh, Owww | What he cries a moment after a groin hit: a deep, drawn-out ooh, or a long, loud owww |
 
 **Going Down** (both hits in a row, or a groin hit alone)
 
@@ -81,6 +82,7 @@ Fine tuning. The defaults fit most players.
 | Setting | Default | Range | What it does |
 |---|---|---|---|
 | Max Hit Angle | 100° | 30–180° | How far to his side you may stand. 180 = even from behind |
+| Groin Sound Delay | 1 s | 0–2 s | How long after the punch he cries out, as in a slapstick show. 0 = at once |
 | Groan Interval | 3 s | 0–10 s | How often he groans after a groin hit. 0 = only once |
 | Throat Zone Size | 9 cm | 3–15 cm | How big the throat spot is |
 | Throat Forward Offset | 5 cm | -5–15 cm | Moves the spot forward or back |
@@ -95,7 +97,7 @@ Fine tuning. The defaults fit most players.
 
 ## Sounds
 
-Hit on the throat, he chokes. The choke comes with the mod (`Sounds/throat-choke.wav`, from ZapSplat). His first choke also gets the game's strong punch sound (Punch Sound). With Own Sounds off he chokes with one of the game's four choke sounds instead (Throat Sound picks one, or Random). Hit between the legs, he grunts with one of two of the game's hit sounds, then breathes hard.
+Hit on the throat, he chokes. The choke comes with the mod (`Sounds/throat-choke.wav`, from ZapSplat). His first choke lands with the game's strong punch sound (Punch Sound). With Own Sounds off he chokes with one of the game's four choke sounds instead (Throat Sound picks one, or Random). Hit between the legs, the punch lands, and a second later he lets out a deep "ooh" (Groin Sound, or a long "owww"; both come with the mod), then breathes hard. With Own Sounds off he grunts with one of two of the game's hit sounds instead.
 
 ### Your own sounds
 
@@ -114,6 +116,8 @@ You can add your own sounds:
 ## Credits
 
 - Choke sound: ZapSplat (https://www.zapsplat.com)
+- Groin "ooh": "Damage Hurt ooh!" by gunpowderstudios (https://freesound.org/s/863709/), public domain (CC0)
+- Groin "owww": "Hit, OWWWWWWWW!" by xtrgamr (https://freesound.org/s/261855/), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), shortened
 
 ## Works with
 

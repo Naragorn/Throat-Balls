@@ -71,11 +71,11 @@ namespace ThroatBalls.Tests
         [InlineData(ReactionKind.Throat, false, true, true)] // the first choke, Punch Sound on
         [InlineData(ReactionKind.Throat, false, false, false)] // Punch Sound off
         [InlineData(ReactionKind.Throat, true, true, false)] // the repeats: he chokes again, nobody hit him
-        [InlineData(ReactionKind.Groin, false, true, false)]
-        [InlineData(ReactionKind.Down, false, true, false)]
+        [InlineData(ReactionKind.Groin, false, true, true)] // Nadi 2026-12-01: the punch first, the "ooh" a second later
+        [InlineData(ReactionKind.Down, false, true, true)]
         [InlineData(ReactionKind.Groin, true, true, false)]
         [InlineData(ReactionKind.None, false, true, false)]
-        public void A_punch_comes_only_with_the_first_choke(ReactionKind kind, bool repeat, bool punchOn, bool expected)
+        public void A_punch_comes_with_the_first_sound_of_a_throat_or_groin_hit(ReactionKind kind, bool repeat, bool punchOn, bool expected)
         {
             Assert.Equal(expected, GameSounds.PunchDue(kind, repeat, punchOn));
         }

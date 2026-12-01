@@ -26,9 +26,9 @@ for mods in "$LINUX_MODS" "$WINDOWS_MODS"; do
   # The PDB with the DLL: the game loads both when a PDB lies there (ModManager.TryLoadAssembly), so a PDB left by
   # another deploy (DeployToGame on Windows) would give the wrong line numbers in stack traces.
   cp "$DIST/ThroatBalls.dll" "$DIST/ThroatBalls.pdb" "$DIST/manifest.json" "$mods/ThroatBalls/"
-  # Only the mod's own files in Sounds/ (the README and the shipped choke): the player's other WAV files stay as they are.
+  # Only the mod's own files in Sounds/ (the README, the shipped choke and the two groin sounds): the player's other WAV files stay as they are.
   mkdir -p "$mods/ThroatBalls/Sounds"
-  cp "$DIST/Sounds/README.txt" "$DIST/Sounds/throat-choke.wav" "$mods/ThroatBalls/Sounds/"
+  cp "$DIST/Sounds/README.txt" "$DIST/Sounds/throat-choke.wav" "$DIST/Sounds/groin-ooh.wav" "$DIST/Sounds/groin-owww.wav" "$mods/ThroatBalls/Sounds/"
 done
 want=$(md5sum "$DIST/ThroatBalls.dll" | cut -d' ' -f1)
 pdb=$(md5sum "$DIST/ThroatBalls.pdb" | cut -d' ' -f1)
@@ -40,5 +40,8 @@ for mods in "$LINUX_MODS" "$WINDOWS_MODS"; do
   [ "$got" = "$pdb" ] || { echo "deploy: md5 mismatch of ThroatBalls.pdb in $mods" >&2; exit 1; }
   got=$(md5sum "$mods/ThroatBalls/Sounds/throat-choke.wav" | cut -d' ' -f1)
   [ "$got" = "$choke" ] || { echo "deploy: md5 mismatch of throat-choke.wav in $mods" >&2; exit 1; }
+  for f in groin-ooh.wav groin-owww.wav; do
+    [ "$(md5sum "$mods/ThroatBalls/Sounds/$f" | cut -d' ' -f1)" = "$(md5sum "$DIST/Sounds/$f" | cut -d' ' -f1)" ] || { echo "deploy: md5 mismatch of $f in $mods" >&2; exit 1; }
+  done
 done
 echo "deployed $(git rev-parse --short HEAD) (ThroatBalls.dll md5 $want) to Linux and Windows"

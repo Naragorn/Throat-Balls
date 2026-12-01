@@ -206,6 +206,17 @@ namespace ThroatBalls
             {
                 return;
             }
+            if (r.VoiceAt >= 0f)
+            {
+                // The groin's first sound waits after the punch; the groans start from it.
+                if (GroinSoundRules.Due(r.VoiceAt, now))
+                {
+                    r.VoiceAt = -1f;
+                    r.LastGroanAt = now;
+                    Say(r, r.VoiceKind, repeat: false);
+                }
+                return;
+            }
             if (kind == ReactionKind.Throat)
             {
                 // The throat sound again Choke Repeats times, each after the last one and a pause; he holds his throat until the last ends.
@@ -214,14 +225,14 @@ namespace ThroatBalls
                 {
                     r.LastGroanAt = now;
                     r.Chokes++;
-                    Voice(r, kind, repeat: true);
+                    Voice(r, kind, repeat: true, now);
                 }
                 r.State.Until = System.Math.Max(r.State.Until, PoseRules.ChokesEnd(r.LastGroanAt, r.Chokes, repeats, r.LastSoundLength));
             }
             else if (PoseRules.GroanDue(r.LastGroanAt, now, ModOptions.GroanInterval))
             {
                 r.LastGroanAt = now;
-                Voice(r, kind, repeat: true);
+                Voice(r, kind, repeat: true, now);
             }
         }
 
@@ -233,9 +244,10 @@ namespace ThroatBalls
             r.Generation++;
             r.HandsMissingLogged = false;
             r.LastSoundLength = PoseRules.UnknownChokeLength;
+            r.VoiceAt = -1f;
             if (ModOptions.Sounds)
             {
-                Voice(r, kind, repeat: false);
+                Voice(r, kind, repeat: false, now);
             }
             r.Chokes = 1;
             r.LastGroanAt = now;
@@ -264,20 +276,33 @@ namespace ThroatBalls
         }
 
         /// <summary>
-        /// One sound: an own file or a game clip (<see cref="SoundBank"/>), else the voice's own line. The first choke
-        /// also gets one of the game's punches (<see cref="GameSounds.PunchDue"/>).
+        /// A reaction's sound. The first one of a throat or groin hit lands with the game's punch
+        /// (<see cref="GameSounds.PunchDue"/>); the groin's own sound then waits Groin Sound Delay (Nadi, 2026-12-01:
+        /// "zuerst der punch ... und dann nach 1s dieser sound wie im slap stick TV"), played from <see cref="Hold"/>.
         /// </summary>
-        private void Voice(Reaction r, ReactionKind kind, bool repeat)
+        private void Voice(Reaction r, ReactionKind kind, bool repeat, float now)
         {
-            var slot = OwnSounds.SlotFor(kind, repeat);
-            var source = Sounds != null ? Sounds.Play(r, slot, ModOptions.PlayOwnSounds, ModOptions.ThroatSound) : SoundSource.Dialog;
-            if (source == SoundSource.Dialog)
-            {
-                ReactionBody.Speak(r, repeat ? PoseRules.RepeatSound(kind) : PoseRules.StartSound(kind));
-            }
             if (Sounds != null && GameSounds.PunchDue(kind, repeat, ModOptions.PunchSound))
             {
                 Sounds.PlayPunch(r);
+            }
+            if (GroinSoundRules.Waits(kind, repeat) && ModOptions.GroinSoundDelay > 0f)
+            {
+                r.VoiceAt = now + ModOptions.GroinSoundDelay;
+                r.VoiceKind = kind;
+                return;
+            }
+            Say(r, kind, repeat);
+        }
+
+        /// <summary>One sound: an own file or a game clip (<see cref="SoundBank"/>), else the voice's own line.</summary>
+        private void Say(Reaction r, ReactionKind kind, bool repeat)
+        {
+            var slot = OwnSounds.SlotFor(kind, repeat);
+            var source = Sounds != null ? Sounds.Play(r, slot, ModOptions.PlayOwnSounds, ModOptions.ThroatSound, ModOptions.GroinSound) : SoundSource.Dialog;
+            if (source == SoundSource.Dialog)
+            {
+                ReactionBody.Speak(r, repeat ? PoseRules.RepeatSound(kind) : PoseRules.StartSound(kind));
             }
         }
 
@@ -289,6 +314,7 @@ namespace ThroatBalls
         private void End(Reaction r, ReactionKind kind, string why, float now, bool interrupted)
         {
             var creature = r.Creature;
+            r.VoiceAt = -1f;
             r.Pose.LetGo(now, PoseRules.LetGoTime(kind, poseSettings));
             ReactionBody.ReleaseHold(r, this);
             if (interrupted)
