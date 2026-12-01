@@ -82,9 +82,13 @@ namespace ThroatBalls
                 return;
             }
             var kind = r.State.Kind;
-            var step = ReactionRules.OnOtherHit(r.State, now, ModOptions.NextHitEnds, ModOptions.GetUpTime);
+            var step = ReactionRules.OnOtherHit(r.State, now, ModOptions.NextHitEnds, ModOptions.GetUpTime, ModOptions.GracePeriod);
             r.State = step.Next;
-            if (step.Action == ReactionAction.Interrupted)
+            if (step.Action == ReactionAction.Grace)
+            {
+                ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + kind + ": hit again " + F(now - r.State.StartedAt) + " s after the start, inside the Grace Period, stays stunned");
+            }
+            else if (step.Action == ReactionAction.Interrupted)
             {
                 End(r, kind, "hit again", now, interrupted: true);
             }

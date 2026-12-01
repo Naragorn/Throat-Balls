@@ -77,6 +77,34 @@ namespace ThroatBalls
         }
 
         /// <summary>The attacker's own body part dealt the hit: a fist or a foot, no item, no spell.</summary>
+        /// <summary>
+        /// The hand that dealt the hit, or the hand at the end of the arm that did, holds a handle on the target (the
+        /// player holding and choking him by the throat: Nadi, 2026-12-01, that is no throat hit).
+        /// </summary>
+        public static bool HoldsTarget(CollisionInstance hit, Creature target)
+        {
+            var part = hit.sourceColliderGroup != null && hit.sourceColliderGroup.collisionHandler != null ? hit.sourceColliderGroup.collisionHandler.ragdollPart : null;
+            if (part == null || target == null)
+            {
+                return false;
+            }
+            var hand = part as RagdollHand;
+            var owner = part.ragdoll != null ? part.ragdoll.creature : null;
+            if (hand == null && owner != null)
+            {
+                if (part.type == RagdollPart.Type.LeftArm)
+                {
+                    hand = owner.handLeft;
+                }
+                else if (part.type == RagdollPart.Type.RightArm)
+                {
+                    hand = owner.handRight;
+                }
+            }
+            var held = hand != null ? hand.grabbedHandle as HandleRagdoll : null;
+            return held != null && held.ragdollPart != null && held.ragdollPart.ragdoll != null && held.ragdollPart.ragdoll.creature == target;
+        }
+
         public static bool IsUnarmed(CollisionInstance hit)
         {
             var handler = hit.sourceColliderGroup != null ? hit.sourceColliderGroup.collisionHandler : null;
@@ -167,6 +195,7 @@ namespace ThroatBalls
                 TargetIsKilled = target.isKilled,
                 TargetIsMale = target.data != null && target.data.gender == CreatureData.Gender.Male,
                 IsUnarmed = IsUnarmed(hit),
+                AttackerHoldsTarget = HoldsTarget(hit, target),
                 DamageType = ToHitDamageType(hit.damageStruct.damageType),
                 ImpactSpeed = hit.impactVelocity.magnitude,
                 ContactPoint = ToVec3(hit.contactPoint),

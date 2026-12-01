@@ -33,6 +33,7 @@ Open the book, go to **Mods**, pick **Throat Balls**. Changes apply at once.
 | Drop Weapons | When They Go Down | When They Go Down, Always, Never | When he lets his weapons fall |
 | Sounds | on | | He gags, groans and gasps |
 | Own Sounds | on | | Plays the sound files in the Sounds folder: the choke that comes with the mod and your own (see below). Off: the game's sounds |
+| Grace Period | 1 s | 0–3 s | Right after he is hit, how long your other hits do not snap him out of it. 0 = the very next hit does |
 | Next Hit Ends Reaction | Always | Always, Not On The Ground, Never | Your next hit on him ends the reaction and he fights on. Not On The Ground: a man on the ground stays down. Never: he stays helpless until the time is up |
 
 **Throat**

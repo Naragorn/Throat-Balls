@@ -59,6 +59,10 @@ namespace ThroatBalls.Logic
             {
                 return LowBlowRejection.TargetDead;
             }
+            if (input.AttackerHoldsTarget)
+            {
+                return LowBlowRejection.HeldByAttacker;
+            }
             if (settings.MenOnly && !input.TargetIsMale)
             {
                 return LowBlowRejection.NotMale;
@@ -138,6 +142,15 @@ namespace ThroatBalls.Logic
         private static LowBlowResult Refused(LowBlowRejection rejection, HitZone nearest, float distance)
         {
             return new LowBlowResult(HitZone.None, rejection, nearest, distance, float.NaN);
+        }
+
+        /// <summary>
+        /// A hit that is no low blow still counts as his next hit (Next Hit Ends Reaction), except on a dead man and from
+        /// the hand that holds him (holding and choking him does not wake him).
+        /// </summary>
+        public static bool CountsAsOtherHit(LowBlowRejection rejection)
+        {
+            return rejection != LowBlowRejection.TargetDead && rejection != LowBlowRejection.HeldByAttacker;
         }
     }
 }

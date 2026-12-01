@@ -68,6 +68,12 @@ namespace ThroatBalls
         [ModOptionOrder(8)]
         public static NextHitEnds NextHitEnds = NextHitEnds.Always;
 
+        [ModOption("Grace Period", "Right after he is hit, how long your other hits do not snap him out of it. 0 = the very next hit does.", nameof(GracePeriodValues))]
+        [ModOptionCategory(MainCategory, 0)]
+        [ModOptionOrder(9)]
+        [ModOptionSlider]
+        public static float GracePeriod = OptionSpecs.GracePeriod.Default;
+
         [ModOption("Sounds", "He gags, groans and gasps.")]
         [ModOptionCategory(MainCategory, 0)]
         [ModOptionOrder(6)]
@@ -339,6 +345,8 @@ namespace ThroatBalls
             var values = (GroinSound[])System.Enum.GetValues(typeof(GroinSound));
             return System.Array.ConvertAll(values, v => (ModOptionParameter)new ModOptionInt(OptionTitles.Of(v), (int)v));
         }
+
+        public static ModOptionParameter[] GracePeriodValues() => ToParameters(OptionSpecs.GracePeriod);
 
         public static ModOptionParameter[] GroinSoundDelayValues() => ToParameters(OptionSpecs.GroinSoundDelay);
 

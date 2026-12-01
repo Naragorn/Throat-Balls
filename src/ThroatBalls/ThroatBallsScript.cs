@@ -144,7 +144,7 @@ namespace ThroatBalls
             if (!result.IsHit)
             {
                 ModLog.Verbose("SKIP | " + GameAdapters.Label(creature) + " | " + result.Rejection + Details(input, result) + Armor(creature, result));
-                if (result.Rejection != LowBlowRejection.TargetDead && hit.damageStruct.damage > 0f)
+                if (LowBlowClassifier.CountsAsOtherHit(result.Rejection) && hit.damageStruct.damage > 0f)
                 {
                     reactions.OnOtherHit(creature, Time.time);
                 }

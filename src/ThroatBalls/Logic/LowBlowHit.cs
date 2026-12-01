@@ -44,6 +44,12 @@ namespace ThroatBalls.Logic
         /// <summary>Not the player hitting an NPC: NPC vs NPC, any hit on the player, or no known attacker.</summary>
         NotPlayerVsNpc,
         TargetDead,
+
+        /// <summary>
+        /// The player's hand (or its arm) that dealt the hit holds him: grabbing and choking him is no throat hit
+        /// (Nadi, 2026-12-01). The other hand still hits.
+        /// </summary>
+        HeldByAttacker,
         NotMale,
         HitNotAllowed,
         TooSlow,
@@ -85,6 +91,9 @@ namespace ThroatBalls.Logic
         public bool AttackerIsTarget;
         public bool TargetIsKilled;
         public bool TargetIsMale;
+
+        /// <summary>The player's hand that dealt the hit (or the hand of the arm that did) holds a handle on the target.</summary>
+        public bool AttackerHoldsTarget;
 
         /// <summary>The player's own fist or foot dealt the hit (no item, no spell).</summary>
         public bool IsUnarmed;

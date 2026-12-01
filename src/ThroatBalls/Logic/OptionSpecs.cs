@@ -26,6 +26,10 @@ namespace ThroatBalls.Logic
         public static readonly FloatOptionSpec GroinSoundDelay =
             new FloatOptionSpec("Groin Sound Delay", 0f, 2f, 0.1f, 0.1f, OptionUnit.Seconds); // Nadi 2026-12-01 after the headset run: 0.1 s
 
+        /// <summary>Seconds after a reaction begins in which another hit does not end it (Nadi, 2026-12-01).</summary>
+        public static readonly FloatOptionSpec GracePeriod =
+            new FloatOptionSpec("Grace Period", 0f, 3f, 0.25f, 1f, OptionUnit.Seconds);
+
         public static readonly FloatOptionSpec MaxHitAngle =
             new FloatOptionSpec("Max Hit Angle", 30f, 180f, 5f, 100f, OptionUnit.Degrees);
 
@@ -97,6 +101,7 @@ namespace ThroatBalls.Logic
             MinHitSpeed,
             ChokeRepeats,
             GroinSoundDelay,
+            GracePeriod,
             MaxHitAngle,
             ThroatZoneSize,
             ThroatForwardOffset,

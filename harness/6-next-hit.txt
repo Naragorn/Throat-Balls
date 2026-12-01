@@ -20,6 +20,8 @@ set-option ThroatBalls "Groin Duration" 6
 set-option ThroatBalls "Down Duration" 8
 set-option ThroatBalls "Both Hits Take Him Down" true
 set-option ThroatBalls "Fall Style" CurlUp
+# Grace Period 0: the steps hit him again within a second (the 1 s default is checked in 0-smoke).
+set-option ThroatBalls "Grace Period" 0
 set-option ThroatBalls "Next Hit Ends Reaction" "Always"
 expect-option ThroatBalls "Next Hit Ends Reaction" "Always"
 frame-rate 90

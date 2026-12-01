@@ -61,6 +61,9 @@ namespace ThroatBalls.Logic
         /// <summary>Another hit of the player ended a throat or groin reaction (Next Hit Ends Reaction).</summary>
         Interrupted,
 
+        /// <summary>Another hit inside the Grace Period after the reaction began: he stays stunned (Nadi, 2026-12-01).</summary>
+        Grace,
+
         /// <summary>Another hit on a man on the ground: he gets up now (the reaction ends after the get-up time).</summary>
         GettingUp,
 
@@ -234,7 +237,7 @@ namespace ThroatBalls.Logic
         /// once, a man on the ground gets up now. Further contacts of the blow that started or lengthened the reaction do
         /// not count (<see cref="SameBlowWindow"/>). The spot stays remembered, so the other spot still takes him down.
         /// </summary>
-        public static ReactionStep OnOtherHit(ReactionState state, float now, NextHitEnds mode, float getUpTime)
+        public static ReactionStep OnOtherHit(ReactionState state, float now, NextHitEnds mode, float getUpTime, float grace = 0f)
         {
             if (mode == NextHitEnds.Never || !state.IsActive || now >= state.Until)
             {
@@ -243,6 +246,11 @@ namespace ThroatBalls.Logic
             if (now - Math.Max(state.StartedAt, state.LastZoneAt) < SameBlowWindow)
             {
                 return new ReactionStep(state, ReactionAction.SameBlow);
+            }
+            if (now - state.StartedAt < grace)
+            {
+                // Grace Period (Nadi, 2026-12-01): a stray hit right after the stun does not end it.
+                return new ReactionStep(state, ReactionAction.Grace);
             }
             var next = state;
             if (state.Kind == ReactionKind.Down)
