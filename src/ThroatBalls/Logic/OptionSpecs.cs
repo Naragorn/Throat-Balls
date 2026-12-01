@@ -24,7 +24,7 @@ namespace ThroatBalls.Logic
 
         /// <summary>Seconds from the groin hit to his "ooh" (Nadi, 2026-12-01: "nach 1s ... wie im slap stick TV").</summary>
         public static readonly FloatOptionSpec GroinSoundDelay =
-            new FloatOptionSpec("Groin Sound Delay", 0f, 2f, 0.1f, 1f, OptionUnit.Seconds);
+            new FloatOptionSpec("Groin Sound Delay", 0f, 2f, 0.1f, 0.1f, OptionUnit.Seconds); // Nadi 2026-12-01 after the headset run: 0.1 s
 
         public static readonly FloatOptionSpec MaxHitAngle =
             new FloatOptionSpec("Max Hit Angle", 30f, 180f, 5f, 100f, OptionUnit.Degrees);
@@ -50,7 +50,7 @@ namespace ThroatBalls.Logic
         // ---- Reactions -------------------------------------------------------------
 
         public static readonly FloatOptionSpec ThroatDuration =
-            new FloatOptionSpec("Throat Duration", 1f, 15f, 0.5f, 3f, OptionUnit.Seconds);
+            new FloatOptionSpec("Throat Duration", 1f, 15f, 0.5f, 2f, OptionUnit.Seconds); // Nadi 2026-12-01: 2 s (was 3 s)
 
         public static readonly FloatOptionSpec GroinDuration =
             new FloatOptionSpec("Groin Duration", 1f, 15f, 0.5f, 4f, OptionUnit.Seconds);

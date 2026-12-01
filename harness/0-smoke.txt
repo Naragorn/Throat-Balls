@@ -72,12 +72,12 @@ expect-option ThroatBalls "Next Hit Ends Reaction" "Always"
 expect-option ThroatBalls "Min Hit Speed" 1.5
 expect-option ThroatBalls "Max Hit Angle" 100
 expect-option ThroatBalls "Drop Weapons" WhenTheyGoDown
-expect-option ThroatBalls "Throat Duration" 3
+expect-option ThroatBalls "Throat Duration" 2
 expect-option ThroatBalls "Throat Zone Size" 0.09
 expect-option ThroatBalls "Throat Sound" Random
 expect-option ThroatBalls "Punch Sound" true
 expect-option ThroatBalls "Groin Sound" Ooh
-expect-option ThroatBalls "Groin Sound Delay" 1
+expect-option ThroatBalls "Groin Sound Delay" 0.1
 expect-option ThroatBalls "Choke Repeats" 2
 expect-option ThroatBalls "Groin Duration" 4
 expect-option ThroatBalls "Time Between Hits" 4

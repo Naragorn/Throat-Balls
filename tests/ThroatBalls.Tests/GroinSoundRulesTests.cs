@@ -65,6 +65,13 @@ namespace ThroatBalls.Tests
         }
 
         [Fact]
+        public void The_throat_lasts_two_seconds_by_default()
+        {
+            // Nadi 2026-12-01, after the headset run: 2 s (was 3 s).
+            Assert.Equal(2f, OptionSpecs.ThroatDuration.Default);
+        }
+
+        [Fact]
         public void The_menu_names_them_as_they_sound()
         {
             Assert.Equal("Ooh", OptionTitles.Of(GroinSound.Ooh));
@@ -72,9 +79,10 @@ namespace ThroatBalls.Tests
         }
 
         [Fact]
-        public void The_delay_is_one_second_by_default_in_the_menu()
+        public void The_delay_is_a_tenth_of_a_second_by_default_in_the_menu()
         {
-            Assert.Equal(1f, OptionSpecs.GroinSoundDelay.Default);
+            // Nadi 2026-12-01, after the headset run: 0.1 s (1 s at first).
+            Assert.Equal(0.1f, OptionSpecs.GroinSoundDelay.Default, 3);
             Assert.Equal(0f, OptionSpecs.GroinSoundDelay.Min);
             Assert.Equal(2f, OptionSpecs.GroinSoundDelay.Max);
             Assert.Contains(OptionSpecs.GroinSoundDelay, OptionSpecs.All);

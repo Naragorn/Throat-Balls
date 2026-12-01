@@ -15,6 +15,8 @@ set-option ThroatBalls "Next Hit Ends Reaction" "Never"
 set-option ThroatBalls "Allowed Hits" "Fists, Kicks, Blunt Weapons"
 set-option ThroatBalls "Metal Armor Protects" false
 set-option ThroatBalls "Groin Duration" 4
+# 1 s, not the 0.1 s default: the steps check that the "ooh" has not come yet right after the hit.
+set-option ThroatBalls "Groin Sound Delay" 1
 set-option ThroatBalls "Drop Weapons" WhenTheyGoDown
 frame-rate 90
 
