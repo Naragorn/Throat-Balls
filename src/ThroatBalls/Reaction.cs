@@ -41,6 +41,9 @@ namespace ThroatBalls
         /// <summary>Ragdoll fall: knocked down and held there (no-stand-up hold).</summary>
         public bool KnockedDown;
 
+        /// <summary>The mod holds his ragdoll's forcePhysic (<see cref="Logic.PhysicsHold"/>), with this reaction object as its holder.</summary>
+        public bool HoldsPhysics;
+
         public float LastGroanAt;
 
         /// <summary>When the groin's first sound plays, Groin Sound Delay after the punch (<see cref="GroinSoundRules"/>); -1: none waits.</summary>
@@ -122,6 +125,9 @@ namespace ThroatBalls
         public float LeftWeight;
         public float RightWeight;
         public bool Standing;
+
+        /// <summary>The ragdoll's state, named when it changes (<see cref="Logic.PoseTrace.StandingChanged"/>).</summary>
+        public Ragdoll.State State;
         public Vec3 Head;
         public Vec3 LeftHand;
         public Vec3 RightHand;

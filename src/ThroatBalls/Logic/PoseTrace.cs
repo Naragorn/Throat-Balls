@@ -31,6 +31,13 @@ namespace ThroatBalls.Logic
             return Jumped(Vec3.Distance(before, after), dt, BoneJumpStep, BoneJumpSpeed);
         }
 
+        /// <summary>
+        /// The ragdoll went from Standing to another state or back between two frames. Ragdoll.SetState writes the
+        /// height itself, so the height is only compared while he stands in both frames; such a frame is logged instead
+        /// (v0.8.4: the physics toggle's Height 1 was never logged as a jump).
+        /// </summary>
+        public static bool StandingChanged(bool before, bool now) => before != now;
+
         private static bool Jumped(float step, float dt, float minStep, float maxSpeed)
         {
             return step > minStep && (dt <= 0f || step / dt > maxSpeed);

@@ -63,6 +63,7 @@ namespace ThroatBalls
                 Height = creature.GetAnimatorHeightRatio(),
                 Injured = ReactionBody.ReadInjured(creature),
                 Standing = creature.ragdoll != null && creature.ragdoll.state == Ragdoll.State.Standing,
+                State = creature.ragdoll != null ? creature.ragdoll.state : Ragdoll.State.Disabled,
             };
             if (creature.ragdoll != null && creature.ragdoll.ik is IKControllerFIK ik)
             {
@@ -88,6 +89,13 @@ namespace ThroatBalls
         private static void Check(Reaction r, PoseSample last, PoseSample now, float dt, string phase, bool bones)
         {
             var standing = last.Standing && now.Standing;
+            if (PoseTrace.StandingChanged(last.Standing, now.Standing))
+            {
+                // Ragdoll.SetState writes the height itself: not a jump of the mod's curve, but shown, so it is named.
+                ModLog.Info("POSE STATE | " + GameAdapters.Label(r.Creature) + " | " + phase + " | ragdoll " + last.State + " -> " + now.State
+                    + " | height " + F3(last.Height) + " -> " + F3(now.Height) + " | injured " + F3(last.Injured) + " -> " + F3(now.Injured)
+                    + (r.HoldsPhysics ? " | physics held" : string.Empty));
+            }
             if (standing)
             {
                 Value(r, phase, "height", last.Height, now.Height, dt, !r.Pose.Height.Lost);

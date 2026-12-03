@@ -1,0 +1,54 @@
+# v0.8.4: the Down holds when the player stands back (headset 2026-12-03: "he goes to the ground, and then for one
+# frame he jumps to standing, then partly back on the ground"). The game's PhysicsToggleManager switches an NPC with no
+# player close (Ragdoll.physicTogglePlayerRadius, 5 m in code; the prefab's value is not read) from Standing to NoPhysic
+# after 2 s when his animator is not busy, and Ragdoll.SetState writes Height 1. The mod keeps his forcePhysic while it
+# holds his body, so the toggle leaves him alone.
+# Red on v0.8.3 (expected, not run): "height set by something else (1.00)" or a "POSE STATE" line during the Down.
+# The NPC stands 8 m away; hit-npc places the contacts without the player's body coming close.
+# Also the throat, then the groin: the stun clip is stopped at the Down's start, on the animator when the game's flag
+# is already down ("stun clip stopped on the animator" is allowed; whether the game drops the flag is not under the
+# scenario's control).
+wait-level
+set-option ThroatBalls "Throat Balls Enabled" true
+set-option ThroatBalls "Debug Logging" true
+set-option ThroatBalls "Pose Trace" true
+set-option ThroatBalls "Throat Reaction Chance" 1
+set-option ThroatBalls "Groin Reaction Chance" 1
+set-option ThroatBalls "Groin Knockdown Chance" 0
+set-option ThroatBalls "Both Hits Knockdown Chance" 1
+set-option ThroatBalls "Next Hit Ends Reaction" "Never"
+set-option ThroatBalls "Allowed Hits" "Fists, Kicks, Blunt Weapons"
+set-option ThroatBalls "Metal Armor Protects" false
+set-option ThroatBalls "Both Hits Take Him Down" true
+set-option ThroatBalls "Hit Order" EitherOrder
+set-option ThroatBalls "Time Between Hits" 4
+set-option ThroatBalls "Down Duration" 8
+set-option ThroatBalls "Fall Style" CurlUp
+frame-rate 90
+
+spawn-npc HumanMale distance=8 facing=0 brain=HumanDummy
+# Let the toggle settle him into NoPhysic first: taking the hold switches him to Standing at the hit.
+wait 4
+record-start down-far fps=30 width=960 height=540 views=npc distance=2.2 rise=1.0 angle=60
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+expect-log PHYSICS |
+# The hold's own switch from NoPhysic to Standing at the hit is logged as POSE STATE (height stays 1): checked from here on.
+wait 1
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Down start (both hits
+# Longer than the toggle's 2 s with no player close.
+wait 5
+screenshot down-far-lying of=npc distance=2 height=1.0 angle=60
+expect-no-log set by something else
+expect-no-log POSE STATE
+expect-no-log POSE JUMP
+await-log 6 | Down end (time up)
+await-log 3 | given back
+wait 2
+record-stop
+expect-no-log POSE JUMP
+expect-no-log Exception
+quit

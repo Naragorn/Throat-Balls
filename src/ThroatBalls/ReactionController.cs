@@ -181,6 +181,7 @@ namespace ThroatBalls
                 ReactionBody.ApplyPose(r, r.Pose.Step(now, 0f, creature.GetAnimatorHeightRatio(), ReactionBody.ReadInjured(creature), poseSettings));
                 ReactionBody.StepHands(r, BodyTarget.None, wanted: false, now, dt, zoneSettings, atStart: false);
             }
+            ReactionBody.HoldPhysics(r, PhysicsHold.Wanted(r.State.IsActive, r.BodySettled));
             PoseTracer.Frame(r, now, dt);
             return r.State.IsActive || !r.BodySettled || !ReactionRules.Forgettable(r.State, now, reactionSettings);
         }
@@ -264,6 +265,9 @@ namespace ThroatBalls
             // rests (the brain's own duck, BrainModuleDefense.StopDefense, stands him up at 1 in the same call).
             var heightBefore = creature.GetAnimatorHeightRatio();
             var injuredBefore = ReactionBody.ReadInjured(creature);
+            // Before the knock-out: the game's physics toggle must not stand him up while the mod holds his body; a man
+            // in NoPhysic switches to Standing here (Height 1), which counts as the knock-out's reset.
+            ReactionBody.HoldPhysics(r, wanted: true);
             ReactionBody.KnockOut(r);
             r.Pose.Begin(kind, now, heightBefore, creature.GetAnimatorHeightRatio(), injuredBefore, ReactionBody.ReadInjured(creature));
             ReactionBody.SetStunClip(r, kind == ReactionKind.Throat);
@@ -329,15 +333,13 @@ namespace ThroatBalls
             if (r.PlayedClip && interrupted)
             {
                 // Hit again: no stun end clip, he is back in the fight now.
-                creature.StopAnimation(interrupt: true);
-                r.PlayedClip = false;
+                ReactionBody.StopStunClip(r, interrupt: true, why);
                 r.Generation++;
                 ReactionBody.WakeNow(r);
             }
             else if (r.PlayedClip)
             {
-                creature.StopAnimation();
-                r.PlayedClip = false;
+                ReactionBody.StopStunClip(r, interrupt: false, why);
                 var generation = r.Generation;
                 var endClip = creature.GetOverrideClip(Creature.clipIndex.dynamicEndClip);
                 var delay = endClip != null ? endClip.length * 0.75f : 0f;
@@ -380,6 +382,7 @@ namespace ThroatBalls
                     ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + r.State.Kind + " stopped (" + why + ")");
                 }
             }
+            ReactionBody.HoldPhysics(r, wanted: false);
             SoundBank.Release(r);
             r.PlayedClip = false;
             r.Generation++;

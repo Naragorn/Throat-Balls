@@ -94,9 +94,59 @@ namespace ThroatBalls
             }
             else if (!on && r.PlayedClip)
             {
-                r.Creature.StopAnimation(interrupt: true);
-                r.PlayedClip = false;
+                StopStunClip(r, interrupt: true, "the Down starts");
             }
+        }
+
+        /// <summary>
+        /// Stops the stun clip the mod played (<see cref="StunClipRules"/>): through the game's StopAnimation while its
+        /// dynamic clip flag is up, otherwise with what StopAnimation does on the animator, so the loop never runs on with
+        /// the flag down. <paramref name="interrupt"/>: no end clip (hit again, the Down); false lets the stun's end clip play.
+        /// </summary>
+        public static void StopStunClip(Reaction r, bool interrupt, string why)
+        {
+            var creature = r.Creature;
+            var animator = creature.animator;
+            var flagUp = creature.isPlayingDynamicAnimation;
+            var stunOnLayer = animator != null && animator.GetBool(Creature.hashDynamicLoop3)
+                && IsStunClip(creature.GetOverrideClip(Creature.clipIndex.dynamicLoopClip));
+            r.PlayedClip = false;
+            switch (StunClipRules.Stop(played: true, flagUp, stunOnLayer))
+            {
+                case ClipStop.Game:
+                    creature.StopAnimation(interrupt);
+                    break;
+                case ClipStop.Animator:
+                    if (interrupt)
+                    {
+                        animator.SetTrigger(Creature.hashDynamicInterrupt);
+                    }
+                    animator.SetBool(Creature.hashDynamicLoop, false);
+                    animator.SetBool(Creature.hashDynamicLoop3, false);
+                    animator.SetFloat(Creature.hashDynamicSpeedMultiplier, 1f);
+                    ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | stun clip stopped on the animator (" + why
+                        + "): the game's clip flag was already down");
+                    break;
+                default:
+                    ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | stun clip no longer playing (" + why + "), left alone");
+                    break;
+            }
+        }
+
+        private static bool IsStunClip(AnimationClip clip)
+        {
+            if (clip == null || !Catalog.TryGetData<AnimationData>(StunAnimationId, out var data) || data.animationClips == null)
+            {
+                return false;
+            }
+            foreach (var c in data.animationClips)
+            {
+                if (c != null && c.animationClip == clip)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public static void DropWeapons(Reaction r)
@@ -321,6 +371,41 @@ namespace ThroatBalls
             {
                 ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | Injured set by something else ("
                     + ReadInjured(creature).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "), left alone");
+            }
+        }
+
+        /// <summary>
+        /// Keeps his ragdoll's physics on while the mod holds his body (<see cref="PhysicsHold"/>), so the game's physics
+        /// toggle (PhysicsToggleManager: Standing to NoPhysic and back, each writing Height 1) leaves him alone. Taking it
+        /// on a man in NoPhysic switches him to Standing at once (Ragdoll.OnForcePhysicChange), which also writes Height
+        /// 1: <see cref="ReactionController"/> takes it before the knock-out, whose reset the first pose frame writes over.
+        /// </summary>
+        public static void HoldPhysics(Reaction r, bool wanted)
+        {
+            var step = PhysicsHold.Step(r.HoldsPhysics, wanted);
+            if (step == HoldStep.None)
+            {
+                return;
+            }
+            var creature = r.Creature;
+            var force = creature != null && creature.ragdoll != null ? creature.ragdoll.forcePhysic : null;
+            if (step == HoldStep.Take)
+            {
+                if (force == null)
+                {
+                    return;
+                }
+                force.Add(r);
+                r.HoldsPhysics = true;
+                ModLog.Verbose("PHYSICS | " + GameAdapters.Label(creature) + " | kept on while he reacts (ragdoll " + creature.ragdoll.state + ")");
+                return;
+            }
+            // Released even when the creature is gone: the flag must not outlive the reaction.
+            r.HoldsPhysics = false;
+            if (force != null)
+            {
+                force.Remove(r);
+                ModLog.Verbose("PHYSICS | " + GameAdapters.Label(creature) + " | given back");
             }
         }
 
