@@ -88,11 +88,22 @@ namespace ThroatBalls
                     markers = new[] { CreateSphere("ThroatBalls.Throat", ThroatColor), CreateSphere("ThroatBalls.Groin", GroinColor) };
                     zones[creature] = markers;
                 }
-                var forward = GameAdapters.ToVec3(creature.transform.forward);
                 var neck = GameAdapters.NeckOf(creature);
                 var hips = GameAdapters.HipsOf(creature);
-                Place(markers[0], neck != null, neck != null ? LowBlowZones.ThroatCenter(GameAdapters.ToVec3(neck.transform.position), forward, settings) : Vec3.Zero, settings.ThroatZoneSize);
-                Place(markers[1], hips != null, hips != null ? LowBlowZones.GroinCenter(GameAdapters.ToVec3(hips.transform.position), forward, settings) : Vec3.Zero, settings.GroinZoneSize);
+                // As the hit check sees him: on the ground (Hits While Down) the zones follow his body.
+                var body = new LowBlowInput
+                {
+                    TargetForward = GameAdapters.ToVec3(creature.transform.forward),
+                    HasNeck = neck != null,
+                    Neck = neck != null ? GameAdapters.ToVec3(neck.transform.position) : Vec3.Zero,
+                    HasHips = hips != null,
+                    Hips = hips != null ? GameAdapters.ToVec3(hips.transform.position) : Vec3.Zero,
+                };
+                GameAdapters.AddPelvis(creature, ref body);
+                var onGround = settings.HitsWhileDown && GroundRules.IsDown(GameAdapters.GroundOf(creature, ownGetUp: false));
+                LowBlowClassifier.ZoneCenters(body, settings, onGround, out var throat, out var groin);
+                Place(markers[0], neck != null, throat, settings.ThroatZoneSize);
+                Place(markers[1], hips != null, groin, settings.GroinZoneSize);
             }
             stale.Clear();
             foreach (var pair in zones)

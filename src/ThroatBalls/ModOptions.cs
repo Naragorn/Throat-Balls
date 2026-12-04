@@ -239,6 +239,17 @@ namespace ThroatBalls
         [ModOptionOrder(5)]
         public static FallStyle FallStyle = FallStyle.CurlUp;
 
+        [ModOption("Hits While Down", "A man on the ground, whatever put him there, can take a throat or groin hit too. He cries out and stays down longer.")]
+        [ModOptionCategory(ComboCategory, 3)]
+        [ModOptionOrder(6)]
+        public static bool HitsWhileDown = true;
+
+        [ModOption("Stay Down Time", "How long such a hit keeps him on the ground.", nameof(StayDownDurationValues))]
+        [ModOptionCategory(ComboCategory, 3)]
+        [ModOptionOrder(7)]
+        [ModOptionSlider]
+        public static float StayDownDuration = OptionSpecs.StayDownDuration.Default;
+
         [ModOption("Lying Height", "Curl Up: how low he lies. 0 = flat on the ground.", nameof(LyingHeightValues))]
         [ModOptionCategory(AdvancedCategory, 10)]
         [ModOptionOrder(10)]
@@ -291,6 +302,7 @@ namespace ThroatBalls
             s.GroinForwardOffset = GroinForwardOffset;
             s.GroinHeightOffset = GroinHeightOffset;
             s.MaxHitAngle = MaxHitAngle;
+            s.HitsWhileDown = HitsWhileDown;
             return s;
         }
 
@@ -306,6 +318,8 @@ namespace ThroatBalls
             s.GroinReactionChance = GroinReactionChance;
             s.GroinKnockdownChance = GroinKnockdownChance;
             s.ComboKnockdownChance = ComboKnockdownChance;
+            s.HitsWhileDown = HitsWhileDown;
+            s.StayDownDuration = StayDownDuration;
             return s;
         }
 
@@ -387,6 +401,8 @@ namespace ThroatBalls
         public static ModOptionParameter[] ComboKnockdownChanceValues() => ToParameters(OptionSpecs.ComboKnockdownChance);
 
         public static ModOptionParameter[] DownDurationValues() => ToParameters(OptionSpecs.DownDuration);
+
+        public static ModOptionParameter[] StayDownDurationValues() => ToParameters(OptionSpecs.StayDownDuration);
 
         public static ModOptionParameter[] LyingHeightValues() => ToParameters(OptionSpecs.LyingHeight);
 

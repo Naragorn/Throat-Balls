@@ -7,6 +7,7 @@ A Blade & Sorcery mod. Punch or kick a man in the throat or between the legs and
 - **Throat:** hit him on the Adam's apple. He grabs his throat and gags for a few seconds.
 - **Groin:** hit him between the legs. He doubles over with his hands on his groin. Half the time he goes down right away.
 - **Both, one after the other:** he grabs his groin and goes down. After a while he gets back up.
+- **On the ground:** a man lying on the ground can take a throat or groin hit too, whatever put him there. He cries out and stays down longer.
 - Every one of these has its own chance in the Mods menu.
 - Only men react, and only where no metal armor covers the spot. Leather and cloth don't protect.
 - By default fists, kicks and blunt weapons count (maces, pommels). Blades don't.
@@ -58,7 +59,7 @@ Open the book, go to **Mods**, pick **Throat Balls**. Changes apply at once.
 | Groin Duration | 4 s | 1–15 s | How long he stays doubled over |
 | Groin Sound | Ooh | Ooh, Owww | What he cries a moment after a groin hit: a deep, drawn-out ooh, or a long, loud owww |
 
-**Going Down** (both hits in a row, or a groin hit alone)
+**Going Down** (both hits in a row, a groin hit alone, or a hit on a man on the ground)
 
 | Setting | Default | Range | What it does |
 |---|---|---|---|
@@ -68,6 +69,8 @@ Open the book, go to **Mods**, pick **Throat Balls**. Changes apply at once.
 | Time Between Hits | 4 s | 1–10 s | How soon the second hit must follow |
 | Down Duration | 8 s | 2–30 s | How long he stays down |
 | Fall Style | Curl Up | Curl Up, Ragdoll | Curl Up: he sinks down holding his groin. Ragdoll: he drops limp |
+| Hits While Down | on | | A man on the ground, whatever put him there, can take a throat or groin hit too. He cries out and stays down longer |
+| Stay Down Time | 5 s | 1–30 s | How long such a hit keeps him on the ground |
 
 **Debug**
 
@@ -127,6 +130,7 @@ You can add your own sounds:
 
 ## Known limits
 
+- A man on the ground who was put there by something else only cries out and stays down. He doesn't grab his throat or groin. A crippled man (Heel of Achilles) keeps crawling.
 - If you grab a man's arm while he reacts, your grab takes that hand. It goes back to the spot when you let go. Anything else that moves his body (your grab, a fall, another mod) takes over the same way.
 
 - Tested in the game once (throat and groin hits). The spots, the bend and the fall are first guesses: turn on Show Zones to see the spots.

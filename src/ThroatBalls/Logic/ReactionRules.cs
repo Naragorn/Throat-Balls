@@ -15,6 +15,12 @@ namespace ThroatBalls.Logic
 
         /// <summary>Hands to the groin, down on the ground: both spots one after the other, or a groin hit alone by chance.</summary>
         Down,
+
+        /// <summary>
+        /// Down from something else (knocked over, a fall, crippled), hit on the throat or groin there (Hits While Down):
+        /// he cries out and is kept from getting up for Stay Down Time. The mod leaves his body and brain alone.
+        /// </summary>
+        KeptDown,
     }
 
     /// <summary>Which order of the two hits makes the combo. Keep <see cref="EitherOrder"/> first (enum default).</summary>
@@ -52,8 +58,14 @@ namespace ThroatBalls.Logic
         /// <summary>The reaction roll missed: he shrugs it off (the hit still counts as the first of both hits).</summary>
         Shrugged,
 
-        /// <summary>A hit while he is down changes nothing.</summary>
+        /// <summary>A hit while he is down changes nothing (Hits While Down off).</summary>
         IgnoredWhileDown,
+
+        /// <summary>A hit on a man down from something else: he is kept down (Hits While Down).</summary>
+        StartKeptDown,
+
+        /// <summary>A hit on a man already down (his own Down, or kept down): he stays down at least Stay Down Time from now.</summary>
+        KeptDown,
 
         /// <summary>Another contact of the blow just counted on the same spot (<see cref="ReactionRules.SameBlowWindow"/>): changes nothing, rolls nothing.</summary>
         SameBlow,
@@ -86,6 +98,12 @@ namespace ThroatBalls.Logic
         public float GroinReactionChance;
         public float GroinKnockdownChance;
         public float ComboKnockdownChance;
+
+        /// <summary>Hits While Down (Nadi, 2026-12-04): a throat or groin hit on a man on the ground keeps him there.</summary>
+        public bool HitsWhileDown;
+
+        /// <summary>Stay Down Time: how long such a hit keeps him down from now.</summary>
+        public float StayDownDuration;
     }
 
     /// <summary>One NPC's reaction state; a plain value, replaced by every step.</summary>
@@ -183,7 +201,8 @@ namespace ThroatBalls.Logic
         /// </summary>
         public const float SameBlowWindow = 0.25f;
 
-        public static ReactionStep OnHit(ReactionState state, HitZone zone, float now, ReactionSettings settings, ReactionRolls rolls)
+        /// <param name="onGround">He lies, sits or crawls on the ground (<see cref="GroundRules"/>); only read with Hits While Down.</param>
+        public static ReactionStep OnHit(ReactionState state, HitZone zone, float now, ReactionSettings settings, ReactionRolls rolls, bool onGround = false)
         {
             if (zone == HitZone.None)
             {
@@ -193,9 +212,14 @@ namespace ThroatBalls.Logic
             {
                 return new ReactionStep(state, ReactionAction.SameBlow);
             }
-            if (state.Kind == ReactionKind.Down && now < state.Until)
+            var active = state.IsActive && now < state.Until;
+            if (active && (state.Kind == ReactionKind.Down || state.Kind == ReactionKind.KeptDown))
             {
-                return new ReactionStep(state, ReactionAction.IgnoredWhileDown);
+                return OnHitWhileDown(state, zone, now, settings, rolls);
+            }
+            if (onGround && settings.HitsWhileDown && !active)
+            {
+                return KeepDown(state, zone, now, settings, rolls);
             }
             if (settings.ComboEnabled
                 && now - state.LastZoneAt <= settings.ComboWindow
@@ -231,7 +255,53 @@ namespace ThroatBalls.Logic
             return new ReactionStep(next, ReactionAction.Start);
         }
 
-        /// <summary>Every frame: ends a reaction whose time is up, or at once when the mod is off.</summary>
+        /// <summary>
+        /// A hit on a man in his own Down or kept down. Hits While Down: he stays down at least Stay Down Time from now
+        /// (never shorter); off: ignored, as before. A contact right after the Down began belongs to the blow that took
+        /// him down (the Down forgets the spots, so <see cref="SameBlowWindow"/> counts from its start).
+        /// </summary>
+        private static ReactionStep OnHitWhileDown(ReactionState state, HitZone zone, float now, ReactionSettings settings, ReactionRolls rolls)
+        {
+            if (!settings.HitsWhileDown)
+            {
+                return new ReactionStep(state, ReactionAction.IgnoredWhileDown);
+            }
+            if (state.Kind == ReactionKind.Down && now - state.StartedAt < SameBlowWindow)
+            {
+                return new ReactionStep(state, ReactionAction.SameBlow);
+            }
+            var next = state;
+            next.LastZone = zone;
+            next.LastZoneAt = now;
+            if (!Hits(rolls.Reaction, ReactionChance(zone, settings)))
+            {
+                return new ReactionStep(next, ReactionAction.Shrugged);
+            }
+            next.Until = Math.Max(state.Until, now + settings.StayDownDuration);
+            return new ReactionStep(next, ReactionAction.KeptDown);
+        }
+
+        /// <summary>A man down from something else, no reaction running: kept down for Stay Down Time (the zone's Reaction Chance rolls).</summary>
+        private static ReactionStep KeepDown(ReactionState state, HitZone zone, float now, ReactionSettings settings, ReactionRolls rolls)
+        {
+            var next = state;
+            next.LastZone = zone;
+            next.LastZoneAt = now;
+            if (!Hits(rolls.Reaction, ReactionChance(zone, settings)))
+            {
+                return new ReactionStep(next, ReactionAction.Shrugged);
+            }
+            next.Kind = ReactionKind.KeptDown;
+            next.StartedAt = now;
+            next.Until = now + settings.StayDownDuration;
+            return new ReactionStep(next, ReactionAction.StartKeptDown);
+        }
+
+        private static float ReactionChance(HitZone zone, ReactionSettings settings)
+        {
+            return zone == HitZone.Throat ? settings.ThroatReactionChance : settings.GroinReactionChance;
+        }
+
         /// <summary>
         /// Any other hit of the player on him while he reacts (not a counted low blow): a throat or groin reaction ends at
         /// once, a man on the ground gets up now. Further contacts of the blow that started or lengthened the reaction do
@@ -253,6 +323,11 @@ namespace ThroatBalls.Logic
                 return new ReactionStep(state, ReactionAction.Grace);
             }
             var next = state;
+            if (state.Kind == ReactionKind.KeptDown && mode != NextHitEnds.Always)
+            {
+                // Not On The Ground: a man on the ground stays down.
+                return new ReactionStep(state, ReactionAction.None);
+            }
             if (state.Kind == ReactionKind.Down)
             {
                 var until = now + getUpTime;
@@ -267,13 +342,18 @@ namespace ThroatBalls.Logic
             return new ReactionStep(next, ReactionAction.Interrupted);
         }
 
-        public static ReactionStep OnTick(ReactionState state, float now, bool enabled)
+        /// <summary>
+        /// Every frame: ends a reaction whose time is up, or at once when the mod is off; a man kept down also when Hits
+        /// While Down is turned off (<paramref name="hitsWhileDown"/>). His own Down and the end of a kept-down forget the spots.
+        /// </summary>
+        public static ReactionStep OnTick(ReactionState state, float now, bool enabled, bool hitsWhileDown = true)
         {
-            if (!state.IsActive || (enabled && now < state.Until))
+            var keptDownOff = state.Kind == ReactionKind.KeptDown && !hitsWhileDown;
+            if (!state.IsActive || (enabled && now < state.Until && !keptDownOff))
             {
                 return new ReactionStep(state, ReactionAction.None);
             }
-            if (state.Kind == ReactionKind.Down)
+            if (state.Kind == ReactionKind.Down || state.Kind == ReactionKind.KeptDown)
             {
                 return new ReactionStep(ReactionState.Idle, ReactionAction.End);
             }

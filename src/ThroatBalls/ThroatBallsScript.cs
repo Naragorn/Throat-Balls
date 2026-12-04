@@ -130,6 +130,8 @@ namespace ThroatBalls
         {
             var attacker = GameAdapters.Attacker(hit);
             var input = GameAdapters.BuildInput(creature, hit, attacker);
+            var ground = GameAdapters.GroundOf(creature, reactions.GettingUpFromOwnDown(creature));
+            input.IsDown = GroundRules.IsDown(ground);
             var result = LowBlowClassifier.Classify(input, ModOptions.Fill(hitSettings));
             if (result.Rejection == LowBlowRejection.SelfHit)
             {
@@ -143,15 +145,25 @@ namespace ThroatBalls
             markers.AddHitMarker(hit.contactPoint, result.IsHit);
             if (!result.IsHit)
             {
-                ModLog.Verbose("SKIP | " + GameAdapters.Label(creature) + " | " + result.Rejection + Details(input, result) + Armor(creature, result));
+                ModLog.Verbose("SKIP | " + GameAdapters.Label(creature) + " | " + result.Rejection + Details(input, result) + GroundNote(ground, result) + BodyNote(creature, input, result) + Armor(creature, result));
                 if (LowBlowClassifier.CountsAsOtherHit(result.Rejection) && hit.damageStruct.damage > 0f)
                 {
                     reactions.OnOtherHit(creature, Time.time);
                 }
                 return;
             }
-            ModLog.Verbose("LOW BLOW | " + GameAdapters.Label(creature) + " | " + result.HitZone + Details(input, result) + Armor(creature, result));
-            reactions.OnLowBlow(creature, result.HitZone, input.ImpactSpeed, Time.time);
+            ModLog.Verbose("LOW BLOW | " + GameAdapters.Label(creature) + " | " + result.HitZone + Details(input, result) + GroundNote(ground, result) + BodyNote(creature, input, result) + Armor(creature, result));
+            reactions.OnLowBlow(creature, result.HitZone, input.ImpactSpeed, Time.time, result.OnGround);
+        }
+
+        /// <summary>Where he was when hit, when not on his feet; "zones on his body" when Hits While Down judged him on the ground.</summary>
+        private static string GroundNote(Ground ground, LowBlowResult result)
+        {
+            if (ground == Ground.Up)
+            {
+                return string.Empty;
+            }
+            return " | ground " + ground + (result.OnGround ? ", zones on his body" : string.Empty);
         }
 
         private static string Details(LowBlowInput input, LowBlowResult result)
@@ -162,6 +174,33 @@ namespace ThroatBalls
                 + (float.IsNaN(result.ZoneDistance) ? string.Empty : " | nearest " + result.NearestZone + " " + result.ZoneDistance.ToString("0.000", c) + " m")
                 + (float.IsNaN(result.AngleFromFront) ? string.Empty : " | angle " + result.AngleFromFront.ToString("0", c) + " deg")
                 + (input.TargetIsMale ? " | male" : " | not male");
+        }
+
+        /// <summary>
+        /// On the ground, for checking the zones on a lying body (Debug Logging): his body's frame (<see cref="GroundZones"/>)
+        /// and the hips bone's own axes it comes from, in the world.
+        /// </summary>
+        private static string BodyNote(Creature creature, LowBlowInput input, LowBlowResult result)
+        {
+            if (!ModOptions.DebugLogging || !result.OnGround || !input.HasPelvis)
+            {
+                return string.Empty;
+            }
+            var hips = GameAdapters.HipsOf(creature);
+            var bone = hips != null ? " | hips bone fwd " + V(hips.transform.forward) + " right " + V(hips.transform.right) + " up " + V(hips.transform.up) : string.Empty;
+            if (!GroundZones.TryFrame(new BodyPoints(input.Neck, input.Hips, input.PelvisForward, input.PelvisRight, input.PelvisUp), out var frame))
+            {
+                return " | no body frame" + bone;
+            }
+            return " | pelvis front " + V(frame.PelvisFront) + " down " + V(frame.PelvisDown) + " | neck front " + V(frame.NeckFront) + " spine " + V(frame.SpineUp) + bone;
+        }
+
+        private static string V(Vector3 v) => V(GameAdapters.ToVec3(v));
+
+        private static string V(Vec3 v)
+        {
+            var c = CultureInfo.InvariantCulture;
+            return v.X.ToString("0.00", c) + "," + v.Y.ToString("0.00", c) + "," + v.Z.ToString("0.00", c);
         }
 
         /// <summary>What is worn where, once a hit reached the zones (for checking the armor rule in the game).</summary>

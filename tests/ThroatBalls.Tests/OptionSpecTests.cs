@@ -83,6 +83,18 @@ namespace ThroatBalls.Tests
         }
 
         [Fact]
+        public void Stay_down_time_defaults_to_5_s_from_1_to_30_s()
+        {
+            // Hits While Down (Nadi, 2026-12-04): a hit on a man on the ground keeps him there this long.
+            Assert.Equal(5f, OptionSpecs.StayDownDuration.Default);
+            Assert.Equal(1f, OptionSpecs.StayDownDuration.Min);
+            Assert.Equal(30f, OptionSpecs.StayDownDuration.Max);
+            Assert.Equal("5 s", OptionSpecs.StayDownDuration.Label(5f));
+            Assert.Equal("Stay Down Time", OptionSpecs.StayDownDuration.Name);
+            Assert.Contains(OptionSpecs.StayDownDuration, OptionSpecs.All);
+        }
+
+        [Fact]
         public void Chances_default_as_asked()
         {
             // Nadi 2026-11-22: groin alone 50 %, both hits 100 %, every chance adjustable.

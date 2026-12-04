@@ -3,7 +3,7 @@ namespace ThroatBalls.Logic
     /// <summary>
     /// Decides whether a hit is a throat or groin hit. Pure, so every flow is unit-tested.
     /// Order: self hit, player vs NPC, alive, men only, allowed hits, speed, zone, zone on,
-    /// metal armor, from the front.
+    /// metal armor, from the front (not on a man on the ground with Hits While Down).
     /// </summary>
     public static class LowBlowClassifier
     {
@@ -15,18 +15,24 @@ namespace ThroatBalls.Logic
                 return Refused(early, HitZone.None, float.NaN);
             }
 
-            var nearest = NearestZone(input, settings, out var distance, out var inside);
+            // Hits While Down: on a man on the ground the zones follow his body and there is no front to hit him from.
+            var onGround = settings.HitsWhileDown && input.IsDown;
+            var nearest = NearestZone(input, settings, onGround, out var distance, out var inside);
             if (!inside)
             {
-                return Refused(LowBlowRejection.OutsideZones, nearest, distance);
+                return Refused(LowBlowRejection.OutsideZones, nearest, distance, onGround);
             }
             if (!ZoneEnabled(nearest, settings))
             {
-                return Refused(LowBlowRejection.ZoneTurnedOff, nearest, distance);
+                return Refused(LowBlowRejection.ZoneTurnedOff, nearest, distance, onGround);
             }
             if (settings.MetalArmorProtects && HasMetal(nearest, input))
             {
-                return Refused(LowBlowRejection.MetalArmor, nearest, distance);
+                return Refused(LowBlowRejection.MetalArmor, nearest, distance, onGround);
+            }
+            if (onGround)
+            {
+                return new LowBlowResult(nearest, LowBlowRejection.None, nearest, distance, float.NaN, onGround: true);
             }
 
             var angle = AngleFromFront(input);
@@ -91,23 +97,36 @@ namespace ThroatBalls.Logic
             }
         }
 
+        /// <summary>
+        /// Where the two zones are on him: on his body's own frame when he is judged on the ground and the frame can be
+        /// built (<see cref="GroundZones"/>), else along his root's facing and straight up (<see cref="LowBlowZones"/>).
+        /// Also what Show Zones draws.
+        /// </summary>
+        public static void ZoneCenters(LowBlowInput input, LowBlowSettings settings, bool onGround, out Vec3 throat, out Vec3 groin)
+        {
+            var frame = default(BodyFrame);
+            var useBody = onGround && input.HasNeck && input.HasHips && input.HasPelvis
+                && GroundZones.TryFrame(new BodyPoints(input.Neck, input.Hips, input.PelvisForward, input.PelvisRight, input.PelvisUp), out frame);
+            throat = useBody ? GroundZones.ThroatCenter(input.Neck, frame, settings) : LowBlowZones.ThroatCenter(input.Neck, input.TargetForward, settings);
+            groin = useBody ? GroundZones.GroinCenter(input.Hips, frame, settings) : LowBlowZones.GroinCenter(input.Hips, input.TargetForward, settings);
+        }
+
         /// <summary>The zone whose center is nearest to the contact, and whether the contact lies inside it.</summary>
-        private static HitZone NearestZone(LowBlowInput input, LowBlowSettings settings, out float distance, out bool inside)
+        private static HitZone NearestZone(LowBlowInput input, LowBlowSettings settings, bool onGround, out float distance, out bool inside)
         {
             var nearest = HitZone.None;
             distance = float.NaN;
             inside = false;
+            ZoneCenters(input, settings, onGround, out var throat, out var groinCenter);
             if (input.HasNeck)
             {
-                var center = LowBlowZones.ThroatCenter(input.Neck, input.TargetForward, settings);
-                distance = Vec3.Distance(input.ContactPoint, center);
+                distance = Vec3.Distance(input.ContactPoint, throat);
                 nearest = HitZone.Throat;
                 inside = distance <= settings.ThroatZoneSize;
             }
             if (input.HasHips)
             {
-                var center = LowBlowZones.GroinCenter(input.Hips, input.TargetForward, settings);
-                var groin = Vec3.Distance(input.ContactPoint, center);
+                var groin = Vec3.Distance(input.ContactPoint, groinCenter);
                 if (nearest == HitZone.None || groin < distance)
                 {
                     distance = groin;
@@ -139,9 +158,9 @@ namespace ThroatBalls.Logic
             return Vec3.AngleDegrees(input.TargetForward.Flattened, toAttacker);
         }
 
-        private static LowBlowResult Refused(LowBlowRejection rejection, HitZone nearest, float distance)
+        private static LowBlowResult Refused(LowBlowRejection rejection, HitZone nearest, float distance, bool onGround = false)
         {
-            return new LowBlowResult(HitZone.None, rejection, nearest, distance, float.NaN);
+            return new LowBlowResult(HitZone.None, rejection, nearest, distance, float.NaN, onGround);
         }
 
         /// <summary>

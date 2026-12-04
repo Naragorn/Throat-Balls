@@ -16,6 +16,8 @@ set-option ThroatBalls "Hit Order" EitherOrder
 set-option ThroatBalls "Time Between Hits" 4
 set-option ThroatBalls "Down Duration" 8
 set-option ThroatBalls "Fall Style" CurlUp
+# Hits While Down off: a hit while he is down changes nothing, as before 0.9.0 (on: harness/10-hits-while-down.txt).
+set-option ThroatBalls "Hits While Down" false
 frame-rate 90
 
 spawn-npc HumanMale distance=1.5 facing=0 brain=HumanDummy

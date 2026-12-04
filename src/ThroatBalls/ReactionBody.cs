@@ -510,11 +510,27 @@ namespace ThroatBalls
 
         public static void ReleaseHold(Reaction r, object holder)
         {
-            if (r.KnockedDown && r.Creature != null && r.Creature.brain != null)
+            if ((r.KnockedDown || r.KeepsDown) && r.Creature != null && r.Creature.brain != null)
             {
                 r.Creature.brain.RemoveNoStandUpModifier(holder);
             }
             r.KnockedDown = false;
+            r.KeepsDown = false;
+        }
+
+        /// <summary>
+        /// Kept down (Hits While Down): the game's stand-up waits while any no-stand-up hold is on the brain
+        /// (BrainModuleHitReaction.OnCycle: Ragdoll.StandUp only with none), as the game's burning, electrocution and
+        /// grab hold it. Added every frame, as the Ragdoll fall does; the list has no duplicates. Nothing else of his body is touched.
+        /// </summary>
+        public static void KeepDown(Reaction r, object holder)
+        {
+            var brain = r.Creature.brain;
+            if (brain != null)
+            {
+                brain.AddNoStandUpModifier(holder);
+                r.KeepsDown = true;
+            }
         }
 
         /// <summary>

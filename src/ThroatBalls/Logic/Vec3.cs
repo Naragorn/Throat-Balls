@@ -43,6 +43,9 @@ namespace ThroatBalls.Logic
 
         public static float Distance(Vec3 a, Vec3 b) => (a - b).Magnitude;
 
+        /// <summary>Cross product, as Unity's Vector3.Cross (Cross(right, up) = forward).</summary>
+        public static Vec3 Cross(Vec3 a, Vec3 b) => new Vec3((a.Y * b.Z) - (a.Z * b.Y), (a.Z * b.X) - (a.X * b.Z), (a.X * b.Y) - (a.Y * b.X));
+
         /// <summary>Angle in degrees between two directions; NaN if either is (near-)zero.</summary>
         public static float AngleDegrees(Vec3 from, Vec3 to)
         {

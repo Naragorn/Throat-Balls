@@ -87,6 +87,13 @@ namespace ThroatBalls.Logic
         public static readonly FloatOptionSpec DownDuration =
             new FloatOptionSpec("Down Duration", 2f, 30f, 1f, 8f, OptionUnit.Seconds);
 
+        /// <summary>
+        /// Hits While Down (Nadi, 2026-12-04): how long a throat or groin hit keeps a man on the ground there. 5 s:
+        /// shorter than Down Duration (8 s), as a hit on a man already down, on the same 1 s step.
+        /// </summary>
+        public static readonly FloatOptionSpec StayDownDuration =
+            new FloatOptionSpec("Stay Down Time", 1f, 30f, 1f, 5f, OptionUnit.Seconds);
+
         public static readonly FloatOptionSpec LyingHeight =
             new FloatOptionSpec("Lying Height", 0f, 0.6f, 0.05f, 0.2f, OptionUnit.Multiplier);
 
@@ -119,6 +126,7 @@ namespace ThroatBalls.Logic
             ComboKnockdownChance,
             ComboWindow,
             DownDuration,
+            StayDownDuration,
             LyingHeight,
             FallTime,
             GetUpTime,

@@ -50,6 +50,12 @@ namespace ThroatBalls
         /// <summary>Ragdoll fall: knocked down and held there (no-stand-up hold).</summary>
         public bool KnockedDown;
 
+        /// <summary>Kept down (Hits While Down): the brain's no-stand-up hold is the mod's.</summary>
+        public bool KeepsDown;
+
+        /// <summary>The kind of the reaction that ended last; Down while its get-up runs means he is getting up, not down.</summary>
+        public ReactionKind EndedKind;
+
         /// <summary>The mod holds his ragdoll's forcePhysic (<see cref="Logic.PhysicsHold"/>), with this reaction object as its holder.</summary>
         public bool HoldsPhysics;
 

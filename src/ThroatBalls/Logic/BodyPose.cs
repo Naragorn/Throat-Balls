@@ -42,6 +42,13 @@ namespace ThroatBalls.Logic
 
         public float LetGoTime { get; private set; }
 
+        // A Down made longer while he already got up part of the way (Hits While Down): the curve is eased in from what
+        // was shown then, over Fall Time, so he sinks back instead of dropping in one frame.
+        private float blendHeight;
+        private float blendInjured;
+        private float blendAt;
+        private float blendTime;
+
         /// <summary>Nothing held: Height and Injured are back at rest or someone else's.</summary>
         public bool Settled => !Height.Owned && !Injured.Owned;
 
@@ -53,6 +60,7 @@ namespace ThroatBalls.Logic
         {
             Kind = kind;
             StartedAt = now;
+            blendTime = 0f;
             StartHeight = Height.Begin(heightBefore, heightAfter);
             StartInjured = Injured.Begin(injuredBefore, injuredAfter);
         }
@@ -60,14 +68,29 @@ namespace ThroatBalls.Logic
         /// <summary>The same spot again: the curve starts over from where he is (v0.7.1 put the get-up back to the bend in one frame).</summary>
         public void Again(float now, float readHeight, float readInjured)
         {
+            blendTime = 0f;
             StartedAt = now;
             StartHeight = Height.Owned ? Height.Last : readHeight;
             StartInjured = Injured.Owned ? Injured.Last : readInjured;
         }
 
+        /// <summary>
+        /// His Down lasts longer (a hit while he lies, Hits While Down): the Down's own curve goes on with the later end,
+        /// eased in from what is shown now over Fall Time. Lying, nothing changes; already getting up, he sinks back from
+        /// where he is (a later end alone would put the get-up curve back to lying in one frame).
+        /// </summary>
+        public void StayDown(float now, float readHeight, float readInjured, PoseSettings settings)
+        {
+            blendHeight = Height.Owned ? Height.Last : readHeight;
+            blendInjured = Injured.Owned ? Injured.Last : readInjured;
+            blendAt = now;
+            blendTime = System.Math.Max(settings.FallTime, PoseRules.BendTime);
+        }
+
         /// <summary>The reaction is over: whatever is still held goes back to rest over <paramref name="duration"/> seconds.</summary>
         public void LetGo(float now, float duration)
         {
+            blendTime = 0f;
             Kind = ReactionKind.None;
             StartedAt = now;
             StartHeight = Height.Holding;
@@ -98,6 +121,11 @@ namespace ThroatBalls.Logic
                 var curled = Injured.Rest + ((1f - Injured.Rest) * PoseRules.Curl(Kind, elapsed, remaining, settings));
                 // From where it was at the start to the curve, over the bend (the curve itself starts at rest).
                 injured = PoseRules.Ease(StartInjured, curled, elapsed, PoseRules.BendTime);
+                if (blendTime > 0f)
+                {
+                    height = PoseRules.Ease(blendHeight, height, now - blendAt, blendTime);
+                    injured = PoseRules.Ease(blendInjured, injured, now - blendAt, blendTime);
+                }
             }
             var frame = new PoseFrame();
             frame.HeightAction = Height.Step(readHeight, height, out frame.Height);

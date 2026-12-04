@@ -32,7 +32,15 @@ namespace ThroatBalls
             return creature != null && reactions.TryGetValue(creature.GetInstanceID(), out var r) && r.State.IsActive;
         }
 
-        public void OnLowBlow(Creature creature, HitZone zone, float impactSpeed, float now)
+        /// <summary>This mod's get-up after its own Down runs on him: he is getting up, not down (<see cref="GroundRules"/>).</summary>
+        public bool GettingUpFromOwnDown(Creature creature)
+        {
+            return creature != null && reactions.TryGetValue(creature.GetInstanceID(), out var r)
+                && !r.State.IsActive && !r.BodySettled && r.EndedKind == ReactionKind.Down;
+        }
+
+        /// <param name="onGround">Judged on the ground with Hits While Down (<see cref="LowBlowResult.OnGround"/>).</param>
+        public void OnLowBlow(Creature creature, HitZone zone, float impactSpeed, float now, bool onGround = false)
         {
             var id = creature.GetInstanceID();
             if (!reactions.TryGetValue(id, out var r))
@@ -42,7 +50,7 @@ namespace ThroatBalls
             }
             var before = r.State.Kind;
             var rolls = new ReactionRolls((float)dice.NextDouble(), (float)dice.NextDouble(), (float)dice.NextDouble());
-            var step = ReactionRules.OnHit(r.State, zone, now, ModOptions.Fill(reactionSettings), rolls);
+            var step = ReactionRules.OnHit(r.State, zone, now, ModOptions.Fill(reactionSettings), rolls, onGround);
             r.State = step.Next;
             r.HitSpeed = impactSpeed;
             switch (step.Action)
@@ -71,8 +79,62 @@ namespace ThroatBalls
                 case ReactionAction.IgnoredWhileDown:
                     ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + zone + " hit ignored, he is down");
                     break;
+                case ReactionAction.StartKeptDown:
+                    BeginKeptDown(r, zone, now);
+                    break;
+                case ReactionAction.KeptDown:
+                    StayDown(r, zone, now);
+                    break;
             }
         }
+
+        /// <summary>
+        /// A man down from something else, hit on the throat or groin (Hits While Down): the zone's first sound, and the
+        /// game's stand-up held off for Stay Down Time. His brain, pose, hands and weapons stay as they are, so a ragdoll
+        /// lies as the game lets it and a crawler (Heel of Achilles) crawls on; nothing of his body changes in a frame.
+        /// </summary>
+        private void BeginKeptDown(Reaction r, HitZone zone, float now)
+        {
+            var creature = r.Creature;
+            r.Generation++;
+            r.EndedKind = ReactionKind.None;
+            r.LastSoundLength = PoseRules.UnknownChokeLength;
+            r.VoiceAt = -1f;
+            r.Chokes = 1;
+            r.LastGroanAt = now;
+            // The game's physics toggle must not switch a man lying in his animation to NoPhysic (which stands him up).
+            ReactionBody.HoldPhysics(r, wanted: true);
+            ReactionBody.KeepDown(r, this);
+            if (ModOptions.Sounds)
+            {
+                Voice(r, KindOf(zone), repeat: false, now);
+            }
+            var ragdoll = creature.ragdoll;
+            ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | KeptDown start (" + zone.ToString().ToLowerInvariant() + " hit on the ground, ragdoll "
+                + (ragdoll != null ? ragdoll.state.ToString() : "none") + ", height " + F2(creature.GetAnimatorHeightRatio()) + ") | " + F(r.State.Until - now) + " s");
+        }
+
+        /// <summary>
+        /// A hit while he is down already (his own Down, or kept down): he stays down at least Stay Down Time from now and
+        /// the zone's first sound plays. His own Down eases back to lying from where he is if he was getting up already.
+        /// </summary>
+        private void StayDown(Reaction r, HitZone zone, float now)
+        {
+            var creature = r.Creature;
+            if (r.State.Kind == ReactionKind.Down)
+            {
+                r.Pose.StayDown(now, creature.GetAnimatorHeightRatio(), ReactionBody.ReadInjured(creature), ModOptions.Fill(poseSettings));
+            }
+            r.LastGroanAt = now;
+            if (ModOptions.Sounds)
+            {
+                Voice(r, KindOf(zone), repeat: false, now);
+            }
+            ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + r.State.Kind + " longer (" + zone.ToString().ToLowerInvariant()
+                + " hit while down), until +" + F(r.State.Until - now) + " s");
+        }
+
+        private static ReactionKind KindOf(HitZone zone) => zone == HitZone.Throat ? ReactionKind.Throat : ReactionKind.Groin;
 
         /// <summary>Another hit of the player on him, not a counted low blow: ends the reaction or gets him up (Next Hit Ends Reaction).</summary>
         public void OnOtherHit(Creature creature, float now)
@@ -184,7 +246,7 @@ namespace ThroatBalls
                 Undo(r, creature != null ? "died" : "gone", wake: false);
                 return false;
             }
-            var step = ReactionRules.OnTick(r.State, now, enabled);
+            var step = ReactionRules.OnTick(r.State, now, enabled, ModOptions.HitsWhileDown);
             if (step.Action == ReactionAction.End)
             {
                 var kind = r.State.Kind;
@@ -212,6 +274,11 @@ namespace ThroatBalls
             var kind = r.State.Kind;
             var remaining = r.State.Until - now;
             var creature = r.Creature;
+            if (kind == ReactionKind.KeptDown)
+            {
+                HoldKeptDown(r, now);
+                return;
+            }
             if (kind == ReactionKind.Down && poseSettings.FallStyle == FallStyle.Ragdoll && PoseRules.IsDown(kind, now - r.State.StartedAt, poseSettings))
             {
                 if (!r.KnockedDown)
@@ -261,12 +328,28 @@ namespace ThroatBalls
             }
         }
 
+        /// <summary>Kept down, each frame: the no-stand-up hold, and the groin's sound when its delay is up. Nothing else.</summary>
+        private void HoldKeptDown(Reaction r, float now)
+        {
+            ReactionBody.KeepDown(r, this);
+            if (r.VoiceAt >= 0f && GroinSoundRules.Due(r.VoiceAt, now))
+            {
+                r.VoiceAt = -1f;
+                r.LastGroanAt = now;
+                if (ModOptions.Sounds)
+                {
+                    Say(r, r.VoiceKind, repeat: false);
+                }
+            }
+        }
+
         private void Begin(Reaction r, float now, ReactionKind before, string cause)
         {
             var kind = r.State.Kind;
             var creature = r.Creature;
             PoseTracer.Before(r);
             r.Generation++;
+            r.EndedKind = ReactionKind.None;
             r.HandsMissingLogged = false;
             r.LastSoundLength = PoseRules.UnknownChokeLength;
             r.VoiceAt = -1f;
@@ -343,6 +426,7 @@ namespace ThroatBalls
         {
             var creature = r.Creature;
             r.VoiceAt = -1f;
+            r.EndedKind = kind;
             r.Pose.LetGo(now, PoseRules.LetGoTime(kind, poseSettings));
             ReactionBody.ReleaseHold(r, this);
             if (interrupted)

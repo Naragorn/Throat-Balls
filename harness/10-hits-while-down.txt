@@ -1,0 +1,141 @@
+# v0.9.0 Hits While Down (Nadi, 2026-12-04: "am boden liegende (egal ob durch throat balls oder sonst) koennen nun auch
+# erneut in die eier (sound kommt) oder throat gehauen werden (sound kommt) dann bleiben sie erneut eine dauer liegen").
+# Before (play log 2026-12-04, v0.8.6): every blunt hit on a downed man was refused as OutsideZones (the zones sat along
+# his standing root's facing and straight up: in the floor or beside his neck), and a hit in this mod's own Down was
+# "hit ignored, he is down".
+# The man is knocked over by the game's own push (hit-npc push=2: the HumanDummy's push level 2 destabilizes him, as in
+# 9-physics), not by this mod. hit-npc at= moves along his standing root, which a ragdoll leaves behind, so the hits
+# here land on the part itself (at=0,0,0): 7 cm from the throat zone's centre on any body, 11 cm from the groin's; the
+# groin zone is 12 cm here so the hit counts however he lands. Where the zones sit on a lying body: the unit tests
+# (GroundRulesTests) and the Show Zones picture below.
+# Not covered: the Achilles crawl (needs both mods), a real punch or kick on a lying body, the headset.
+wait-level
+set-option ThroatBalls "Throat Balls Enabled" true
+set-option ThroatBalls "Debug Logging" true
+set-option ThroatBalls "Pose Trace" true
+set-option ThroatBalls "Sounds" true
+set-option ThroatBalls "Own Sounds" true
+set-option ThroatBalls "Groin Sound" Ooh
+set-option ThroatBalls "Groin Sound Delay" 0.1
+set-option ThroatBalls "Throat Reaction Chance" 1
+set-option ThroatBalls "Groin Reaction Chance" 1
+set-option ThroatBalls "Groin Knockdown Chance" 0
+set-option ThroatBalls "Both Hits Knockdown Chance" 1
+set-option ThroatBalls "Both Hits Take Him Down" true
+set-option ThroatBalls "Allowed Hits" "Fists, Kicks, Blunt Weapons"
+set-option ThroatBalls "Metal Armor Protects" false
+set-option ThroatBalls "Men Only" true
+set-option ThroatBalls "Groin Zone Size" 0.12
+set-option ThroatBalls "Fall Style" CurlUp
+set-option ThroatBalls "Down Duration" 5
+set-option ThroatBalls "Hits While Down" true
+set-option ThroatBalls "Stay Down Time" 10
+# The push and further contacts must not end anything: what is checked is how long he stays down.
+set-option ThroatBalls "Next Hit Ends Reaction" "Never"
+frame-rate 90
+
+# A. Control: knocked over by the game's push alone, he gets up by himself (the log's times give how soon).
+spawn-npc HumanMale distance=1.5 facing=0 brain=HumanDummy
+mark
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=6 push=2
+expect-npc state Destabilized within=1
+expect-npc state Alive within=20
+expect-no-log KeptDown
+expect-no-log Exception
+
+# B. Knocked over, then a throat hit: the throat sound, and he stays down for Stay Down Time, then gets up.
+spawn-npc HumanMale distance=1.5 angle=60 facing=0 brain=HumanDummy
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=6 push=2
+expect-npc state Destabilized within=1
+wait 0.5
+mark
+hit-npc Neck at=0,0,0 type=Blunt velocity=5
+expect-log ground Ragdoll, zones on his body
+expect-log | KeptDown start (throat hit on the ground
+expect-log | own Throat '
+screenshot down-throat of=npc distance=2 height=1.0 angle=60
+wait 8
+expect-npc state Destabilized within=0.1
+await-log 3 | KeptDown end (time up)
+expect-npc state Alive within=20
+expect-no-log Exception
+
+# C. Knocked over, a groin hit (the ooh after Groin Sound Delay), then a throat hit 4 s later: it lasts 10 s from then.
+spawn-npc HumanMale distance=1.5 angle=-60 facing=0 brain=HumanDummy
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=6 push=2
+expect-npc state Destabilized within=1
+wait 0.5
+mark
+hit-npc Torso section=Lower at=0,0,0 type=Blunt velocity=5
+expect-log | KeptDown start (groin hit on the ground
+await-log 2 | own Groin 'groin-ooh.wav'
+wait 4
+mark
+hit-npc Neck at=0,0,0 type=Blunt velocity=5
+expect-log | KeptDown longer (throat hit while down), until +10.0 s
+expect-log | own Throat '
+wait 9
+expect-npc state Destabilized within=0.1
+expect-no-log KeptDown end
+await-log 3 | KeptDown end (time up)
+expect-npc state Alive within=20
+expect-no-log Exception
+
+# D. Hits While Down off: the same throat hit on a knocked-over man is judged as before (no keeping down).
+set-option ThroatBalls "Hits While Down" false
+spawn-npc HumanMale distance=1.5 angle=120 facing=0 brain=HumanDummy
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=6 push=2
+expect-npc state Destabilized within=1
+wait 0.5
+mark
+hit-npc Neck at=0,0,0 type=Blunt velocity=5
+expect-no-log KeptDown
+expect-no-log zones on his body
+expect-log | Throat start
+await-log 8 | Throat end (time up)
+expect-npc state Alive within=20
+expect-no-log Exception
+set-option ThroatBalls "Hits While Down" true
+
+# E. This mod's own Down (Curl Up, 5 s): a groin hit while he lies makes it last 10 s from then; a throat hit while he
+# is getting up sinks him back from where he is. No jump from one frame to the next (Pose Trace).
+spawn-npc HumanMale distance=1.5 angle=-120 facing=0 brain=HumanDummy
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+wait 1
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Down start (both hits
+wait 3
+hit-npc Torso section=Lower at=0,0,0 type=Blunt velocity=5
+expect-log | Down longer (groin hit while down), until +10.0 s
+await-log 2 | own Groin 'groin-ooh.wav'
+# 10 s Down from here; at 9.1 s he is 0.6 s into his get-up (Get Up Time 1.5 s).
+wait 9.1
+mark
+hit-npc Neck at=0,0,0 type=Blunt velocity=5
+expect-log | Down longer (throat hit while down), until +10.0 s
+await-log 12 | Down end (time up)
+wait 2
+expect-npc state Alive within=5
+expect-no-log POSE JUMP
+expect-no-log set by something else
+expect-no-log Exception
+
+# F. Show Zones on a man kept down after the push, the zones at their default sizes: a picture of where they sit.
+# (Kept down first: the HumanDummy starts his own get-up within a second, and a man getting up gets the upright zones.)
+set-option ThroatBalls "Groin Zone Size" 0.09
+set-option ThroatBalls "Show Zones" true
+spawn-npc HumanMale distance=1.5 angle=180 facing=0 brain=HumanDummy
+mark
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=6 push=2
+expect-npc state Destabilized within=1
+wait 0.3
+hit-npc Neck at=0,0,0 type=Blunt velocity=5
+expect-log | KeptDown start (throat hit on the ground
+wait 1.5
+screenshot zones-lying of=npc distance=1.6 height=1.2 angle=90
+screenshot zones-lying-front of=npc distance=1.6 height=1.2 angle=0
+set-option ThroatBalls "Show Zones" false
+expect-no-log Exception
+quit

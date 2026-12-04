@@ -219,7 +219,55 @@ namespace ThroatBalls
             {
                 input.AttackerPosition = ToVec3(attacker.transform.position);
             }
+            AddPelvis(target, ref input);
             return input;
+        }
+
+        /// <summary>
+        /// The hips bone's axes, for the body's own frame on the ground (<see cref="GroundZones"/>). Read in the game's
+        /// Ragdoll.SetBodyPositionToHips (forward up = on his back, right = toward his feet) and measured standing (harness
+        /// 2026-12-04): forward = his front tipped down 14.5 degrees, right = down, up = his right side.
+        /// </summary>
+        public static void AddPelvis(Creature target, ref LowBlowInput input)
+        {
+            var hips = HipsOf(target);
+            input.HasPelvis = hips != null;
+            if (hips != null)
+            {
+                var bone = hips.transform;
+                input.PelvisForward = ToVec3(bone.forward);
+                input.PelvisRight = ToVec3(bone.right);
+                input.PelvisUp = ToVec3(bone.up);
+            }
+        }
+
+        /// <summary>
+        /// Where he is when hit (<see cref="GroundRules"/>): his ragdoll's state, the game's stand-up, this mod's own
+        /// get-up after its Down (<paramref name="ownGetUp"/>), and his hips' height above his root.
+        /// </summary>
+        public static Ground GroundOf(Creature creature, bool ownGetUp)
+        {
+            var ragdoll = creature != null ? creature.ragdoll : null;
+            if (ragdoll == null)
+            {
+                return Ground.Up;
+            }
+            var hips = HipsOf(creature);
+            var hipsHeight = hips != null ? creature.transform.InverseTransformPoint(hips.transform.position).y : float.NaN;
+            return GroundRules.Judge(PoseOf(ragdoll.state), ragdoll.standingUp, ownGetUp, hipsHeight);
+        }
+
+        private static RagdollPose PoseOf(Ragdoll.State state)
+        {
+            switch (state)
+            {
+                case Ragdoll.State.Destabilized:
+                    return RagdollPose.Destabilized;
+                case Ragdoll.State.Inert:
+                    return RagdollPose.Inert;
+                default:
+                    return RagdollPose.Animated;
+            }
         }
 
         public static string Label(Creature creature)

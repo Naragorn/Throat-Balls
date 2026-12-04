@@ -3,7 +3,7 @@
 # Run: tools/harness.sh harness/0-smoke.txt
 # Checks the defaults, so it must be the first scenario of a run (fresh prefix).
 wait-level
-expect-log [ModManager][ModOption][ThroatBalls] Loaded 43 ModOptions
+expect-log [ModManager][ModOption][ThroatBalls] Loaded 45 ModOptions
 expect-log [ThroatBalls] Loaded Throat Balls
 expect-log [ModManager][ThunderScript][ThroatBalls] Loaded ThunderScript: ThroatBalls.ThroatBallsScript
 expect-log [ThroatBalls] Enabled, listening to EventManager.onCreatureHit
@@ -57,6 +57,8 @@ option-exists ThroatBalls "Hit Order" category="Going Down" save=true
 option-exists ThroatBalls "Time Between Hits" category="Going Down" type=Single save=true
 option-exists ThroatBalls "Down Duration" category="Going Down" type=Single save=true
 option-exists ThroatBalls "Fall Style" category="Going Down" save=true
+option-exists ThroatBalls "Hits While Down" category="Going Down" type=Boolean save=true
+option-exists ThroatBalls "Stay Down Time" category="Going Down" type=Single save=true
 option-exists ThroatBalls "Lying Height" category="Advanced" type=Single save=true
 option-exists ThroatBalls "Fall Time" category="Advanced" type=Single save=true
 option-exists ThroatBalls "Get Up Time" category="Advanced" type=Single save=true
@@ -86,6 +88,8 @@ expect-option ThroatBalls "Time Between Hits" 4
 expect-option ThroatBalls "Down Duration" 8
 expect-option ThroatBalls "Hit Order" EitherOrder
 expect-option ThroatBalls "Fall Style" CurlUp
+expect-option ThroatBalls "Hits While Down" true
+expect-option ThroatBalls "Stay Down Time" 5
 expect-option ThroatBalls "Throat Reaction Chance" 1
 expect-option ThroatBalls "Groin Reaction Chance" 1
 expect-option ThroatBalls "Groin Knockdown Chance" 0.5

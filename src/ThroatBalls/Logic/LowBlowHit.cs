@@ -81,6 +81,9 @@ namespace ThroatBalls.Logic
 
         /// <summary>Largest angle between where the NPC faces and where the attacker stands; 180 = anywhere.</summary>
         public float MaxHitAngle;
+
+        /// <summary>Hits While Down: on a man on the ground the zones follow his body (<see cref="GroundZones"/>) and the front check is left out.</summary>
+        public bool HitsWhileDown;
     }
 
     /// <summary>Plain values the game side reads from one hit.</summary>
@@ -116,18 +119,28 @@ namespace ThroatBalls.Logic
 
         public bool HasAttackerPosition;
         public Vec3 AttackerPosition;
+
+        /// <summary>He lies, sits or crawls on the ground (<see cref="GroundRules"/>).</summary>
+        public bool IsDown;
+
+        /// <summary>The hips bone's axes were read (for the body's own frame on the ground, <see cref="GroundZones"/>).</summary>
+        public bool HasPelvis;
+        public Vec3 PelvisForward;
+        public Vec3 PelvisRight;
+        public Vec3 PelvisUp;
     }
 
     /// <summary>Outcome of one hit: the zone it counts for, or why it does not.</summary>
     public readonly struct LowBlowResult
     {
-        public LowBlowResult(HitZone zone, LowBlowRejection rejection, HitZone nearestZone, float zoneDistance, float angleFromFront)
+        public LowBlowResult(HitZone zone, LowBlowRejection rejection, HitZone nearestZone, float zoneDistance, float angleFromFront, bool onGround = false)
         {
             HitZone = zone;
             Rejection = rejection;
             NearestZone = nearestZone;
             ZoneDistance = zoneDistance;
             AngleFromFront = angleFromFront;
+            OnGround = onGround;
         }
 
         /// <summary>The zone the hit counts for; None when refused.</summary>
@@ -143,6 +156,9 @@ namespace ThroatBalls.Logic
 
         /// <summary>Horizontal angle between the NPC's facing and the attacker (degrees); NaN when not judged.</summary>
         public float AngleFromFront { get; }
+
+        /// <summary>Judged as a man on the ground (Hits While Down on, he is down): zones on his body, no front check.</summary>
+        public bool OnGround { get; }
 
         public bool IsHit => Rejection == LowBlowRejection.None;
     }

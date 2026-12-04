@@ -349,6 +349,14 @@ namespace ThroatBalls.Tests
             pose.Again(Now, Height, Injured);
         }
 
+        /// <summary>Hit again while he is down (Hits While Down): he stays down at least <paramref name="duration"/> from now.</summary>
+        public void StayDown(float duration)
+        {
+            Log.Append($"{Now:0.000} StayDown {duration:0.00}s at h {Height:0.000} inj {Injured:0.000}\n");
+            until = Math.Max(until, Now + duration);
+            pose.StayDown(Now, Height, Injured, settings);
+        }
+
         /// <summary>Ended before its time (hit again, the mod turned off).</summary>
         public void LetGo()
         {
