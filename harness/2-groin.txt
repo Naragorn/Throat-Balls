@@ -17,7 +17,9 @@ set-option ThroatBalls "Both Hits Knockdown Chance" 1
 set-option ThroatBalls "Next Hit Ends Reaction" "Never"
 set-option ThroatBalls "Allowed Hits" "Fists, Kicks, Blunt Weapons"
 set-option ThroatBalls "Metal Armor Protects" false
-set-option ThroatBalls "Groin Duration" 4
+# 5, not 4: with Groin Sound Delay 1 and Groan Interval 3 the heavy breath fell due exactly at the end of a 4 s
+# reaction and lost the race in the Windows run of 2026-12-04 (ooh at +0.99 s, end at +4.05 s, no heavybreath).
+set-option ThroatBalls "Groin Duration" 5
 # 1 s, not the 0.1 s default: the steps check that the "ooh" has not come yet right after the hit.
 set-option ThroatBalls "Groin Sound Delay" 1
 set-option ThroatBalls "Drop Weapons" WhenTheyGoDown
