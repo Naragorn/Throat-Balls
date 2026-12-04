@@ -3,7 +3,8 @@
 #   tools/harness.sh                      # all harness/*.txt, in name order
 #   tools/harness.sh harness/smoke.txt
 #   tools/harness.sh --as-shipped harness/films/sound.txt   # the mod as it ships, without the test sounds
-# Every run starts from a fresh harness prefix (default options). Only one harness run
+# Every run starts from a fresh harness prefix (default options); within a run, options a scenario sets are saved
+# and carry into the next scenario, so each scenario sets what it relies on (tests/ScenarioLintTests). Only one harness run
 # at a time (BasHarness holds a lock). BAS_HARNESS_DIR overrides where BasHarness lives
 # (default: ../BasHarness next to this repo). Template: AchillesBAS tools/harness.sh.
 set -euo pipefail

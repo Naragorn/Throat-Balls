@@ -5,6 +5,9 @@
 wait-level
 set-option ThroatBalls "Throat Balls Enabled" true
 set-option ThroatBalls "Debug Logging" true
+# Options carry over from the scenario run before in the same harness run (9-physics turns Sounds off): set it here.
+set-option ThroatBalls "Sounds" true
+set-option ThroatBalls "Groin Sound" Ooh
 set-option ThroatBalls "Own Sounds" true
 # Chances pinned: a run must not depend on a roll.
 set-option ThroatBalls "Throat Reaction Chance" 1
@@ -72,5 +75,6 @@ expect-log | heavybreath
 set-option ThroatBalls "Own Sounds" true
 set-option ThroatBalls "Groin Knockdown Chance" 0.5
 set-option ThroatBalls "Down Duration" 8
+set-option ThroatBalls "Groin Sound Delay" 0.1
 expect-no-log Exception
 quit

@@ -5,6 +5,8 @@
 wait-level
 set-option ThroatBalls "Throat Balls Enabled" true
 set-option ThroatBalls "Debug Logging" true
+# Options carry over from the scenario run before in the same harness run (9-physics turns Sounds off): set it here.
+set-option ThroatBalls "Sounds" true
 set-option ThroatBalls "Own Sounds" true
 set-option ThroatBalls "Throat Sound" Random
 set-option ThroatBalls "Punch Sound" true
@@ -35,7 +37,8 @@ expect-log | own Throat 'throat-
 expect-no-log | game Throat
 # Punch Sound (on by default): the game's strong punch (PunchStrong, Punch1) comes with the first choke.
 expect-log | game punch 'Punch1'
-expect-log | heavy, hit 5.0 m/s
+# One strong punch for every hit since v0.7.3: the line names the hit speed only.
+expect-log | hit 5.0 m/s
 wait 0.8
 screenshot throat-hands of=npc distance=1.6 height=1.5 angle=0
 # He holds his throat until the third choke has ended (at most 1.55 + 0.6 + 0.4 + 0.6 + 1.55 s), longer than Throat Duration.
@@ -109,7 +112,7 @@ mark
 hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=3
 expect-log | Throat start
 expect-log | game punch 'Punch1'
-expect-log | light, hit 3.0 m/s
+expect-log | hit 3.0 m/s
 # Options are saved in the run's prefix: give them back for the next scenarios.
 set-option ThroatBalls "Own Sounds" true
 set-option ThroatBalls "Throat Sound" Random

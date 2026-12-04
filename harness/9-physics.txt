@@ -88,7 +88,11 @@ expect-no-log set by something else
 expect-no-log POSE JUMP
 expect-no-log Exception
 
-# 5. The player grabs him by the torso while he reacts: the grab is the game's (logged as HELD), the release too.
+# 5. The player grabs his left forearm while he reacts: the grab is the game's (logged as HELD), the release too.
+# Not the torso (Windows run 20261204-090241): player-grab-npc grabs with RagdollHand.Grab(handle, teleportToHand: true),
+# the torso handle of the bent man (HandleShoulderR) pulled his hips 0.36 m in one frame, a 20 m/s contact followed,
+# and he died in the grab step itself (health 48.2 before it), so no "let go" could come: a dead man's reaction is
+# undone and forgotten at once. The forearm grab is the one 7-transitions and SlamDisarm use with a living NPC after it.
 set-option ThroatBalls "Groin Duration" 6
 player-eyes
 spawn-npc HumanMale distance=0.5 facing=0 brain=HumanDummy
@@ -96,7 +100,8 @@ mark
 hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
 expect-log | Groin start
 wait 0.6
-player-grab-npc Torso section=Upper
+player-grab-npc LeftArm section=Lower
+expect-npc state Alive within=0.1
 expect-log | grabbed (ragdoll
 wait 1
 player-release
@@ -104,4 +109,10 @@ expect-log | let go (ragdoll
 await-log 8 | Groin end (time up)
 await-log 3 | given back
 expect-no-log Exception
+# Options are saved: give back what the next scenario of the run does not set itself.
+set-option ThroatBalls "Sounds" true
+set-option ThroatBalls "Pose Trace" false
+set-option ThroatBalls "Groin Duration" 4
+set-option ThroatBalls "Throat Duration" 2
+set-option ThroatBalls "Down Duration" 8
 quit

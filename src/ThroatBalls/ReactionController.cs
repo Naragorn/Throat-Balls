@@ -101,14 +101,34 @@ namespace ThroatBalls
         /// <summary>
         /// He is being killed (EventManager.onCreatureKill OnStart, before the creature's own kill event): the brain no
         /// longer counts as unconscious, so the game's voice module plays its death voice (it refuses while unconscious).
+        /// The log names the killing hit, which the hit check never sees (<see cref="DeathNote"/>).
         /// </summary>
-        public void OnDying(Creature creature)
+        public void OnDying(Creature creature, CollisionInstance hit)
         {
-            if (creature != null && creature.brain != null && reactions.TryGetValue(creature.GetInstanceID(), out var r) && r.BrainOff && creature.brain.isUnconscious)
+            if (creature == null || !reactions.TryGetValue(creature.GetInstanceID(), out var r))
+            {
+                return;
+            }
+            if (ModOptions.DebugLogging)
+            {
+                ModLog.Info("DIED | " + GameAdapters.Label(creature) + " | " + DescribeDeath(creature, r.State.IsActive ? r.State.Kind : ReactionKind.None, hit));
+            }
+            if (creature.brain != null && r.BrainOff && creature.brain.isUnconscious)
             {
                 creature.brain.isUnconscious = false;
                 ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | dying while he reacts: voice freed for the death sound");
             }
+        }
+
+        private static string DescribeDeath(Creature creature, ReactionKind during, CollisionInstance hit)
+        {
+            if (hit == null)
+            {
+                return DeathNote.Describe(during, KillSource.NoHit, string.Empty, 0f, creature.currentHealth, 0f);
+            }
+            var attacker = GameAdapters.Attacker(hit);
+            var source = attacker == null ? KillSource.Nothing : attacker.isPlayer ? KillSource.Player : KillSource.OtherCreature;
+            return DeathNote.Describe(during, source, hit.damageStruct.damageType.ToString(), hit.damageStruct.damage, creature.currentHealth, hit.impactVelocity.magnitude);
         }
 
         public void Update(float now, float dt)

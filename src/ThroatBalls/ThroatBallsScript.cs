@@ -182,7 +182,7 @@ namespace ThroatBalls
             // OnStart comes before the creature's own kill event, where the game's voice module plays the death voice.
             if (eventTime == EventTime.OnStart)
             {
-                reactions.OnDying(creature);
+                reactions.OnDying(creature, hit);
             }
             else
             {
