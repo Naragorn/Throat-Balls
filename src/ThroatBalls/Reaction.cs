@@ -35,6 +35,15 @@ namespace ThroatBalls
         /// </summary>
         public bool TreeWasRunning;
 
+        /// <summary>
+        /// The game's hit reaction and grab module listen while the brain is off (<see cref="Logic.PhysicsYield"/>);
+        /// taken off before the wake or when he dies.
+        /// </summary>
+        public bool ModulesHooked;
+
+        /// <summary>The player held him (hand or telekinesis) last frame; a change is logged.</summary>
+        public bool Held;
+
         /// <summary>The game's stun clip runs (throat).</summary>
         public bool PlayedClip;
 

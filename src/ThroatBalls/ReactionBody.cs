@@ -7,7 +7,8 @@ namespace ThroatBalls
 {
     /// <summary>
     /// What a reaction does to the NPC's body, each step through the game's own calls (ThunderRoad 1.3.2):
-    /// - out of the fight: SkillDiscombobulate.BrainToggle, the game's stun (brain modules stop, AI tree stops);
+    /// - out of the fight: SkillDiscombobulate.BrainToggle, the game's stun (brain modules stop, AI tree stops), with the
+    ///   hit reaction and the grab module kept listening, so pushes, throws and grabs work as on any NPC (v0.8.5);
     /// - throat: the game's stun clip "HumanStun" (start, loop, end), as the stun skill plays it;
     /// - hands to the spot: the NPC's IK hand targets (IkController.SetHandAnchor), as the game's bow and defense AI place hands;
     /// - bent over and down: the animator's Height and Injured floats, as the game's burning NPC drops;
@@ -27,9 +28,85 @@ namespace ThroatBalls
             }
             r.TreeWasRunning = brain.instance.updateTree;
             SkillDiscombobulate.BrainToggle(r.Creature, conscious: false, toggleHitReaction: KnockOutRules.ToggleHitReaction);
+            // BrainToggle stopped the stagger the hit had started and put currentStagger back; nothing would clear it.
+            brain.currentStagger = Brain.Stagger.None;
             ResyncBusy(r.Creature);
             KeepVoice(brain);
             r.BrainOff = true;
+            SyncModules(r);
+        }
+
+        /// <summary>
+        /// The game's own physics responses while he reacts (<see cref="PhysicsYield"/>): the hit reaction (pushes,
+        /// staggers, knocked over) keeps its damage events through the knock-out, the grab module (throw, carry, choke)
+        /// is started again after it. Both are taken off before the wake (whose OnBrainStart subscribes them again) and
+        /// at death or despawn (the game's Brain.Stop leaves a stopped brain's modules alone).
+        /// </summary>
+        private static void SyncModules(Reaction r)
+        {
+            var step = PhysicsYield.Modules(r.ModulesHooked, r.BrainOff);
+            if (step == ModuleStep.None)
+            {
+                return;
+            }
+            r.ModulesHooked = step == ModuleStep.Hook;
+            var creature = r.Creature;
+            var brain = creature != null && creature.brain != null ? creature.brain.instance : null;
+            if (brain == null)
+            {
+                return;
+            }
+            var hits = brain.GetModule<BrainModuleHitReaction>(autoAddModuleIfMissing: false);
+            var grab = brain.GetModule<BrainModuleGrabbed>(autoAddModuleIfMissing: false);
+            if (step == ModuleStep.Hook)
+            {
+                if (grab != null)
+                {
+                    grab.OnBrainStart();
+                    RefreshGrab(creature, grab);
+                }
+                ModLog.Verbose("PHYSICS | " + GameAdapters.Label(creature) + " | pushes" + (hits != null ? string.Empty : " (no hit reaction)")
+                    + " and grabs" + (grab != null ? string.Empty : " (no grab module)") + " work while he reacts");
+                return;
+            }
+            if (hits != null)
+            {
+                creature.OnDamageEvent -= hits.OnDamage;
+                creature.OnKillEvent -= hits.OnKilled;
+            }
+            if (grab != null)
+            {
+                grab.OnBrainStop();
+            }
+        }
+
+        private static void RefreshGrab(Creature creature, BrainModuleGrabbed grab)
+        {
+            var ragdoll = creature.ragdoll;
+            if (ragdoll != null && PhysicsYield.RefreshGrab(ragdoll.isGrabbed, ragdoll.isTkGrabbed))
+            {
+                grab.Refresh();
+            }
+        }
+
+        /// <summary>No walking on while he reacts (as the game's stun), unless the player holds him: the grab steps him.</summary>
+        public static void HoldStill(Reaction r)
+        {
+            var creature = r.Creature;
+            var ragdoll = creature.ragdoll;
+            var grabbed = ragdoll != null && ragdoll.isGrabbed;
+            var tk = ragdoll != null && ragdoll.isTkGrabbed;
+            var held = grabbed || tk;
+            if (held != r.Held)
+            {
+                r.Held = held;
+                ModLog.Verbose("HELD | " + GameAdapters.Label(creature) + " | " + (held ? (tk && !grabbed ? "held by telekinesis" : "grabbed") : "let go")
+                    + " (ragdoll " + (ragdoll != null ? ragdoll.state.ToString() : "none") + ")");
+            }
+            if (PhysicsYield.HoldStill(grabbed, tk))
+            {
+                creature.locomotion.moveDirection = Vector3.zero;
+            }
         }
 
         /// <summary>
@@ -73,12 +150,26 @@ namespace ThroatBalls
                 return;
             }
             r.BrainOff = false;
+            // Before the toggle, whose OnBrainStart subscribes the modules again.
+            SyncModules(r);
             if (r.Creature != null && r.Creature.brain != null && r.Creature.brain.instance != null)
             {
                 SkillDiscombobulate.BrainToggle(r.Creature, conscious: true);
                 // BrainToggle sets updateTree = true; give back what the brain had (HumanDummy runs no tree).
                 r.Creature.brain.instance.updateTree = r.TreeWasRunning;
+                var grab = r.Creature.brain.instance.GetModule<BrainModuleGrabbed>(autoAddModuleIfMissing: false);
+                if (grab != null)
+                {
+                    RefreshGrab(r.Creature, grab);
+                }
             }
+        }
+
+        /// <summary>The brain stays off for good (death, despawn): the modules the mod kept listening come off.</summary>
+        public static void LeaveOff(Reaction r)
+        {
+            r.BrainOff = false;
+            SyncModules(r);
         }
 
         /// <summary>

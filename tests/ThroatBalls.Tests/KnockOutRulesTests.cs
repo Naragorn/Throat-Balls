@@ -33,9 +33,11 @@ namespace ThroatBalls.Tests
         }
 
         [Fact]
-        public void The_hit_reaction_goes_off_with_the_brain()
+        public void The_hit_reaction_keeps_listening_while_he_reacts()
         {
-            Assert.True(KnockOutRules.ToggleHitReaction);
+            // v0.8.5: the game's push (stagger, destabilize) of a hit or a shove stays on; the wake unhooks it first
+            // (PhysicsYield.Modules), so waking does not subscribe it twice.
+            Assert.False(KnockOutRules.ToggleHitReaction);
         }
     }
 }

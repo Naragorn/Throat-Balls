@@ -205,8 +205,8 @@ namespace ThroatBalls
             }
             ReactionBody.ApplyPose(r, r.Pose.Step(now, remaining, creature.GetAnimatorHeightRatio(), ReactionBody.ReadInjured(creature), poseSettings));
             ReactionBody.StepHands(r, PoseRules.HandsTo(kind), HandRules.Wanted(kind, remaining), now, dt, zoneSettings, atStart: false);
-            // As the game's own stun does every frame: no walking on while out of it.
-            creature.locomotion.moveDirection = UnityEngine.Vector3.zero;
+            // As the game's own stun does every frame: no walking on while out of it; a grab steps him (PhysicsYield).
+            ReactionBody.HoldStill(r);
             if (!ModOptions.Sounds)
             {
                 return;
@@ -376,7 +376,7 @@ namespace ThroatBalls
                 {
                     ReactionBody.WakeNow(r);
                 }
-                r.BrainOff = false;
+                ReactionBody.LeaveOff(r);
                 if (r.State.IsActive)
                 {
                     ModLog.Verbose("REACTION | " + GameAdapters.Label(creature) + " | " + r.State.Kind + " stopped (" + why + ")");

@@ -11,6 +11,7 @@ A Blade & Sorcery mod. Punch or kick a man in the throat or between the legs and
 - Only men react, and only where no metal armor covers the spot. Leather and cloth don't protect.
 - By default fists, kicks and blunt weapons count (maces, pommels). Blades don't.
 - While he reacts, he doesn't fight back. Your next hit anywhere else ends that: he is back in the fight, and a man on the ground gets up.
+- You can still shove, grab and throw him like any enemy. Knock him over and he stays down until the reaction is over, then gets up.
 
 ## Install
 

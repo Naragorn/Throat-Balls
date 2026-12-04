@@ -1,0 +1,107 @@
+# v0.8.5: a stunned man reacts to physics like any NPC (headset 2026-12-04: "When an enemy is stunned by throat or groin,
+# I can no longer throw / grab / physically push him. He stands there like a stone, and even when I ram him away, the
+# upper body collides and turns away correctly, only to warp back to its position within a second").
+# The knock-out stopped every brain module, the game's push (BrainModuleHitReaction.OnDamage -> TryPush) and its throw
+# (BrainModuleGrabbed.OnUngrab) among them, and the mod zeroed his walking over the grab's step every frame. Now both
+# modules listen while he reacts (Logic/PhysicsYield); knocked over, he lies until the reaction ends, then the woken
+# brain gets him up the game's way.
+# Red on v0.8.4 (expected, not run): step 1's "expect-npc state Destabilized" (the push never came) and the missing
+# "pushes and grabs work" line. The push here is the game's own push level of a hit (hit-npc push=2: the HumanDummy's
+# pushHitBehaviors level 2, duringIdle = Destabilize, read in Brain_HumanDummy.json); the low blows use push -1 (the
+# default), so they push nothing themselves.
+# Not covered: a real throw (the release speed of a swung hand) and the grab's step after the hand; headset checks.
+wait-level
+set-option ThroatBalls "Throat Balls Enabled" true
+set-option ThroatBalls "Debug Logging" true
+set-option ThroatBalls "Pose Trace" true
+# Sounds off: the throat lasts Throat Duration exactly (the choke repeats would lengthen it).
+set-option ThroatBalls "Sounds" false
+set-option ThroatBalls "Throat Reaction Chance" 1
+set-option ThroatBalls "Groin Reaction Chance" 1
+set-option ThroatBalls "Groin Knockdown Chance" 0
+set-option ThroatBalls "Both Hits Knockdown Chance" 1
+set-option ThroatBalls "Allowed Hits" "Fists, Kicks, Blunt Weapons"
+set-option ThroatBalls "Metal Armor Protects" false
+set-option ThroatBalls "Men Only" true
+set-option ThroatBalls "Throat Duration" 3
+set-option ThroatBalls "Groin Duration" 3
+set-option ThroatBalls "Down Duration" 5
+set-option ThroatBalls "Both Hits Take Him Down" true
+set-option ThroatBalls "Fall Style" CurlUp
+# The shove must not end the reaction: what is checked is that it knocks him over while he reacts.
+set-option ThroatBalls "Next Hit Ends Reaction" "Never"
+frame-rate 90
+
+# 1. Throat, then a hard shove to the chest: he goes over, stays down while he chokes, gets up after.
+spawn-npc HumanMale distance=1.5 facing=0 brain=HumanDummy
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+expect-log | pushes and grabs work while he reacts
+expect-npc state Alive within=0.1
+wait 0.5
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=6 push=2
+expect-npc state Destabilized within=1
+expect-log POSE STATE
+wait 1
+expect-npc state Destabilized within=0.1
+await-log 4 | Throat end (time up)
+expect-npc state Alive within=15
+expect-no-log Exception
+
+# 2. Groin, then the same shove.
+spawn-npc HumanMale distance=1.5 facing=0 brain=HumanDummy
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin start
+wait 0.5
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=6 push=2
+expect-npc state Destabilized within=1
+await-log 4 | Groin end (time up)
+expect-npc state Alive within=15
+expect-no-log Exception
+
+# 3. The Down (Curl Up) shoved while he lies curled: the ragdoll takes him; he gets up after Down Duration.
+spawn-npc HumanMale distance=1.5 facing=0 brain=HumanDummy
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+expect-log | Throat start
+wait 0.5
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Down start (both hits
+wait 2
+hit-npc Torso section=Upper at=0,0,0.15 type=Blunt velocity=6 push=2
+expect-npc state Destabilized within=1
+await-log 6 | Down end (time up)
+expect-npc state Alive within=15
+expect-no-log Exception
+
+# 4. Without a shove the Down's own fix of 0.8.4 still holds: no stand-up for a frame.
+spawn-npc HumanMale distance=1.5 facing=0 brain=HumanDummy
+mark
+hit-npc Neck at=0,0.05,0.05 type=Blunt velocity=5
+wait 0.5
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Down start (both hits
+await-log 6 | Down end (time up)
+expect-no-log set by something else
+expect-no-log POSE JUMP
+expect-no-log Exception
+
+# 5. The player grabs him by the torso while he reacts: the grab is the game's (logged as HELD), the release too.
+set-option ThroatBalls "Groin Duration" 6
+player-eyes
+spawn-npc HumanMale distance=0.5 facing=0 brain=HumanDummy
+mark
+hit-npc Torso section=Lower at=0,-0.08,0.08 type=Blunt velocity=5
+expect-log | Groin start
+wait 0.6
+player-grab-npc Torso section=Upper
+expect-log | grabbed (ragdoll
+wait 1
+player-release
+expect-log | let go (ragdoll
+await-log 8 | Groin end (time up)
+await-log 3 | given back
+expect-no-log Exception
+quit

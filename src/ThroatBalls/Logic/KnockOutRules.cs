@@ -14,11 +14,13 @@ namespace ThroatBalls.Logic
     public static class KnockOutRules
     {
         /// <summary>
-        /// BrainToggle's toggleHitReaction: the hit reaction stops with the brain (OnBrainStop: currentStagger None,
-        /// its damage events off) and starts with it. Without it, OnBrainStart on waking subscribes OnDamage a second
-        /// time, so every later hit is pushed twice.
+        /// BrainToggle's toggleHitReaction. False since v0.8.5: the hit reaction keeps its damage events while he
+        /// reacts, so a hit or a shove pushes him as any NPC (a stagger, or knocked over; <see cref="PhysicsYield"/>).
+        /// BrainToggle still stops the running stagger and puts currentStagger back as it was, so the knock-out sets it
+        /// to None itself (the cut stagger). OnBrainStart on waking subscribes OnDamage again, so the wake takes the
+        /// kept one off first (<see cref="PhysicsYield.Modules"/>); v0.8.4 turned it off with the brain (true) for that.
         /// </summary>
-        public const bool ToggleHitReaction = true;
+        public const bool ToggleHitReaction = false;
 
         /// <summary>
         /// IsBusy after the knock-out, by the game's own rule (ThunderRoad.Utilities.BusyState.UpdateBusyBool):
